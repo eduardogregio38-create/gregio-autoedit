@@ -27,6 +27,15 @@ legenda .srt; pacote para CapCut/Premiere/DaVinci. Mínimo 30 s.
 Ao reprovar, a pessoa marca motivos (música alta/baixa, não combinou, imagens rápidas/lentas, de mais/de menos, cortou fala, pausas, longo/curto, transição lenta, capa, ordem).
 Cada motivo ajusta um valor do padrão; "música não combinou" põe a faixa na lista de evitar; aprovar marca a música como boa. Tudo fica em `aprendizado.json` (local) e `_gregio_aprendizado.json` na pasta do Drive (vale em outros computadores).
 
+## 2.7.0 (preparada em 7 de novembro de 2026, NÃO publicada)
+Pedido: seguir o PROMPT_MESTRE_GREGIO_AUTOEDIT_2.6.1.md, priorizando qualidade editorial. Detalhes em `docs/CHANGELOG_2.7.0.md`, `docs/AUDITORIA_TECNICA.md`, `docs/TESTES_E_RESULTADOS.md`, `docs/INSTRUCOES_DEV_E_BUILD.md`.
+- Edição determinística (semente por projeto + variação), justificativa por decisão no `estado.json`, ordem das imagens com continuidade visual.
+- `motor/qualidade.py`: revisão técnica e editorial do vídeo final, correção automática de volume, selo no card.
+- `motor/timeline.py` + tela "Abrir no editor" (`/api/timeline`): timeline não destrutiva, desfazer, autosave, aplicar.
+- Editor visual de capa em canvas (`/api/capa_editor`, `capa_arte`, `capa_modelos`).
+- Falta: análise semântica de imagem, perfis de produção, novos ajustes de cor/áudio/HDR, waveform e várias faixas no editor, build dos instaladores.
+- Para publicar: `bash gregio/nova_versao.sh 2.7.0` (só com autorização).
+
 ## Onde está cada coisa
 | O quê | Onde |
 |---|---|

@@ -11,6 +11,7 @@ import copy
 import datetime
 import json
 import os
+import hashlib
 import random
 import re
 import shutil
@@ -267,6 +268,16 @@ RECEITAS = {
                                                   "legendas": {"queimar_no_video": True}}},
     "depoimento": {"nome": "Depoimento", "cfg": {"selecao": {"ritmo_fala": "natural", "gancho": False},
                                                  "audio": {"volume_musica_db": -22}, "capa": {"estilo": "faixa"}}},
+    # imagens curtas, música mais presente, transição curta: eventos, formaturas, aulões
+    "evento": {"nome": "Evento (ritmo rápido)", "cfg": {"selecao": {"ritmo_fala": "dinamico", "gancho": True, "duracao_local_seg": 2.2},
+                                                       "ritmo": {"duracao_min_seg": 1.3, "duracao_max_seg": 2.6},
+                                                       "audio": {"volume_musica_db": -13, "realce_musica_db": 6},
+                                                       "transicoes": {"duracao_desfoque_seg": 0.25}}},
+    # imagens mais longas, música baixa, sem gancho forçado: institucional, apresentação de curso e estrutura
+    "institucional": {"nome": "Institucional (calmo)", "cfg": {"selecao": {"ritmo_fala": "natural", "gancho": False, "duracao_local_seg": 3.8},
+                                                               "ritmo": {"duracao_min_seg": 2.8, "duracao_max_seg": 5.0},
+                                                               "audio": {"volume_musica_db": -20},
+                                                               "transicoes": {"duracao_desfoque_seg": 0.5}}},
 }
 
 
@@ -591,7 +602,7 @@ def ganho_da_musica(caminho):
     return float(meta_musicas().get(p.parent.name + "/" + p.name, {}).get("ganho_db", 0.0))
 
 
-def escolher_musica(estilo, evitar_tambem=()):
+def escolher_musica(estilo, evitar_tambem=(), semente=""):
     import math
     ap = aprendizado()
     todas = lista_musicas()
@@ -612,7 +623,8 @@ def escolher_musica(estilo, evitar_tambem=()):
         if alvo and m["bpm"]:   # prefere o andamento que combina com o estilo
             w *= 0.4 + math.exp(-0.5 * ((m["bpm"] - alvo) / 28.0) ** 2)
         return w
-    return Path(random.choices(candidatas, weights=[peso(m) for m in candidatas])[0]["caminho"])
+    rng = random.Random(hashlib.sha1(("%s|%s|%s" % (semente, estilo, sorted(evitar_tambem))).encode("utf-8")).hexdigest())
+    return Path(rng.choices(candidatas, weights=[peso(m) for m in candidatas])[0]["caminho"])
 
 
 # ---------------- PROJETOS ----------------
@@ -718,6 +730,8 @@ def config_edicao(p=None):
         cfg["vocabulario"] = [l.strip() for l in cfg["vocabulario"].splitlines() if l.strip()]
     cfg["_pasta_efeitos"] = str(PASTA_BASE / "Efeitos")
     cfg["_nomes"] = (p or {}).get("nomes") or {}
+    cfg["_variacao"] = int((p or {}).get("variacao", 0))
+    cfg["_evitar_assinaturas"] = list(ap.get("evitar_assinaturas", []))[-40:]
     est = (p or {}).get("legenda_estilo")
     if isinstance(est, dict):
         cfg.setdefault("legendas", {}).update(_estilo_valido(est))
@@ -778,6 +792,8 @@ def editar_projeto(pid):
     trabalho = pasta / "trabalho"
     for velho in ("blocos",):
         shutil.rmtree(trabalho / velho, ignore_errors=True)
+    import timeline
+    timeline.limpar(trabalho)   # a edição vai ser refeita: a timeline antiga não vale mais
     videos, musica_projeto, encerramento_projeto = editor.separar_arquivos(takes)
     if not videos:
         atualizar(pid, estado="erro", erro="Nenhum vídeo neste projeto. Se você apagou os takes para liberar espaço, envie os vídeos de novo.")
@@ -789,7 +805,7 @@ def editar_projeto(pid):
     musica = musica_projeto
     if not musica and p.get("estilo") != "nenhuma":
         evitar = p.get("musicas_recusadas", [])
-        musica = escolher_musica(p.get("estilo"), evitar)
+        musica = escolher_musica(p.get("estilo"), evitar, "%s|%s" % (pid, p.get("variacao", 0)))
     encerramento = encerramento_projeto
     if not encerramento:
         enc = next((f for f in DADOS.glob("encerramento.*")), None)
@@ -811,8 +827,11 @@ def editar_projeto(pid):
                           logo=logo if logo.exists() else None, titulo=p.get("titulo") or None,
                           cortes=p.get("cortes") or None)
         arquivos = {k: str(v) for k, v in r.items() if k in ("video", "capa", "legenda", "pacote") and v}
-        atualizar(pid, estado="previa", etapa="Pronto para você ver", pct=100, arquivos=arquivos,
-                  duracao=round(r["duracao"], 1), segundos=r["segundos"], fim_ts=time.time(),
+        atualizar(pid, estado="editando", etapa="Revisando o vídeo pronto", pct=99, arquivos=arquivos)
+        q = revisar_video(pid, arquivos["video"], cfg, r["duracao"])
+        atualizar(pid, estado="previa",
+                  etapa="Pronto para você ver" if q.get("ok") is not False else "Pronto, com pontos para revisar", pct=100,
+                  arquivos=arquivos, duracao=round(r["duracao"], 1), segundos=r["segundos"], fim_ts=time.time(),
                   resumo=r.get("resumo"), capas_info=r.get("capas_info", []), rev=int(time.time()))
         notificar_pronto(p["nome"])
     except render.Cancelado:
@@ -887,7 +906,30 @@ def foto_de_imagem(origem, destino):
     return destino
 
 
-def refazer_final_em_segundo_plano(pid, etapa, musica=None, palavras=None, antes=None):
+def revisar_video(pid, video, cfg, duracao=None):
+    """Quality gate: mede o arquivo final, corrige o volume se for o único defeito e guarda o resultado no projeto.
+    Nunca derruba a edição: se a revisão falhar, o vídeo segue para aprovação sem o selo."""
+    import qualidade, render
+    try:
+        t = dir_projeto(pid) / "trabalho"
+        estado = ler(t / "estado.json", None) if (t / "estado.json").exists() else None
+        W, H = render.tamanho(cfg)
+        esperado = {"largura": W, "altura": H, "audio": True,
+                    "lufs": cfg.get("audio", {}).get("loudness_final_lufs", -14), "tolerancia_lufs": 3.0}
+        if duracao:
+            esperado["duracao"] = duracao
+        p = ler_projeto(pid)
+        res = qualidade.revisar_e_corrigir(video, esperado, estado, p.get("legenda_estilo"))
+        q = {"ok": res["ok"], "bloqueios": res["bloqueios"], "avisos": res["avisos"],
+             "correcoes": res.get("correcoes", []), "medidas": res.get("medidas", {}), "quando": int(time.time())}
+    except Exception:
+        traceback.print_exc()
+        q = {"ok": None, "bloqueios": [], "avisos": [], "correcoes": [], "medidas": {}, "erro": "A revisão automática não pôde rodar."}
+    atualizar(pid, qualidade=q)
+    return q
+
+
+def refazer_final_em_segundo_plano(pid, etapa, musica=None, palavras=None, antes=None, ganho_extra=None, depois=None):
     """Troca a música e/ou corrige a legenda sem renderizar as cenas de novo."""
     import editor
     _estado_ocupado(pid, etapa)
@@ -901,9 +943,15 @@ def refazer_final_em_segundo_plano(pid, etapa, musica=None, palavras=None, antes
             m = musica if musica is not None else (Path(p["musica_arq"]) if p.get("musica_arq") else None)
             if m is not None and not Path(m).exists():
                 m = None
+            extra = ganho_extra() if callable(ganho_extra) else (ganho_extra or 0.0)
             editor.refazer_final(nome_arquivo(p["nome"]), dir_projeto(pid) / "trabalho", cfg, m,
-                                 ganho_da_musica(m), palavras)
+                                 ganho_da_musica(m) + extra, palavras)
+            if depois:
+                depois()
             campos = {"estado": "previa", "etapa": "Pronto para você ver", "pct": 100, "rev": int(time.time() * 1000)}
+            arq_final = ler_projeto(pid).get("arquivos", {}).get("video")
+            if arq_final and Path(arq_final).exists():
+                revisar_video(pid, arq_final, cfg)
             if musica is not None:
                 campos.update(musica_nome=Path(musica).name, musica_arq=str(musica))
             atualizar(pid, **campos)
@@ -923,7 +971,7 @@ def limpar_trabalho(pid):
         pasta = dir_projeto(pid)
         t = pasta / "trabalho"
         shutil.rmtree(t / "blocos", ignore_errors=True)
-        for nome in ("montagem.mp4", "montagem_original.mp4"):
+        for nome in ("montagem.mp4", "montagem_original.mp4", "montagem_base.mp4", "_montagem_tl.mp4"):
             (t / nome).unlink(missing_ok=True)
         if ap.get("prefs", {}).get("limpar_takes_apos_aprovar", False):
             shutil.rmtree(pasta / "takes", ignore_errors=True)
@@ -1057,6 +1105,7 @@ def visao(p):
             v["rev"] = max(int(p.get("rev") or 0), int(Path(arq).stat().st_mtime * 1000))
     except Exception:
         pass
+    v["qualidade"] = p.get("qualidade")
     v["cortado"] = (dir_projeto(p["id"]) / "trabalho" / "montagem_original.mp4").exists()
     v["pode_ajustar"] = (dir_projeto(p["id"]) / "trabalho" / "audio.json").exists() and \
         (dir_projeto(p["id"]) / "trabalho" / "montagem.mp4").exists()
@@ -1070,6 +1119,245 @@ def visao(p):
         with TRAVA:
             v["posicao"] = FILA.index(p["id"]) + 1 if p["id"] in FILA else None
     return v
+
+
+
+# ---------------- TIMELINE (editor "Abrir no editor") ----------------
+
+def _tl_sessao(pid):
+    """Abre (ou cria) a timeline do projeto. Os arquivos *_base guardam a edição automática intacta."""
+    import render
+    import timeline
+    t = dir_projeto(pid) / "trabalho"
+    if not (t / "montagem.mp4").exists() or not (t / "audio.json").exists():
+        raise ValueError("Este vídeo foi feito numa versão antiga ou os arquivos de trabalho já foram limpos. Use Reprovar para refazer.")
+    for nome, base in (("montagem.mp4", "montagem_base.mp4"), ("legenda.json", "legenda_base.json"), ("audio.json", "audio_base.json")):
+        if (t / nome).exists() and not (t / base).exists():
+            shutil.copy2(t / nome, t / base)
+    if not (t / "legenda_base.json").exists():
+        (t / "legenda_base.json").write_text("[]", encoding="utf-8")
+    novo = not (t / "timeline.json").exists()
+    dur = render.duracao(t / "montagem_base.mp4")
+    sessao = timeline.Sessao(t, lambda: timeline.nova(dur, "Edição automática"))
+    if novo or not (t / "timeline_aplicada.json").exists():
+        sessao.marcar_aplicada()
+    return sessao
+
+
+def onda_do_arquivo(arq, cache, por_seg=20):
+    """Picos de volume (0 a 1) a cada 1/20 s, para desenhar a forma da onda no editor. Guarda em cache."""
+    import numpy as np
+    c = ler(cache, None)
+    if c and c.get("mtime") == int(Path(arq).stat().st_mtime):
+        return c["picos"]
+    bruto = subprocess.run(["ffmpeg", "-v", "error", "-i", str(arq), "-vn", "-ac", "1", "-ar", "8000", "-f", "s16le", "-"],
+                           capture_output=True, timeout=120).stdout
+    y = np.frombuffer(bruto, dtype=np.int16).astype(np.float32) / 32768.0
+    passo = 8000 // por_seg
+    n = len(y) // passo
+    picos = [] if n == 0 else np.abs(y[: n * passo]).reshape(n, passo).max(axis=1)
+    picos = [round(float(x), 3) for x in picos]
+    gravar(cache, {"mtime": int(Path(arq).stat().st_mtime), "picos": picos})
+    return picos
+
+
+def _tl_take(pid, nome):
+    """Só aceita arquivos que estão na pasta de takes do projeto (nada de caminho solto)."""
+    pasta = (dir_projeto(pid) / "takes").resolve()
+    f = (pasta / Path(str(nome)).name).resolve()
+    if f.parent != pasta or not f.exists():
+        raise ValueError("Esse arquivo não está nos takes do projeto")
+    return f
+
+
+def _tl_visao(pid, sessao):
+    import timeline
+    tl = sessao.tl
+    pos = [{"id": c["id"], "ini_tl": round(a, 3), "fim_tl": round(b, 3)} for c, a, b in timeline.posicoes(tl)]
+    takes = []
+    pasta = dir_projeto(pid) / "takes"
+    for f in sorted(pasta.iterdir()) if pasta.exists() else []:
+        if f.suffix.lower() in VIDEO_EXT:
+            takes.append(f.name)
+    return {"timeline": tl, "posicoes": pos, "duracao": timeline.duracao(tl), "pode_desfazer": bool(sessao.passado),
+            "pode_refazer": bool(sessao.futuro), "aplicada": sessao._hash() == _tl_marca(pid), "takes": takes}
+
+
+def _tl_marca(pid):
+    marca = ler(dir_projeto(pid) / "trabalho" / "timeline_aplicada.json", {}) or {}
+    return marca.get("hash")
+
+
+def aprender_com_timeline(pid, tl):
+    """Aprendizado por clipe: cenas do local que a pessoa apagou no editor (mais de 60% do bloco) viram assinaturas
+    de cor a evitar nas próximas edições. Só aprende quando consegue ligar o tempo apagado a um bloco da edição."""
+    import analise
+    import timeline
+    t = dir_projeto(pid) / "trabalho"
+    est, aud = ler(t / "estado.json", None), ler(t / "audio_base.json", None) or {}
+    inicios = aud.get("inicios") or []
+    if not est or not inicios or len(inicios) < len(est.get("roteiro", [])):
+        return 0
+    base = t / "montagem_base.mp4"
+    total = render_duracao(base)
+    mantidos = [(a, b) for a, b, *_ in timeline.segmentos_base(tl)]
+    novos = []
+    for k, bl in enumerate(est["roteiro"]):
+        if bl.get("tipo") != "local":
+            continue
+        a = inicios[k]
+        b = inicios[k + 1] if k + 1 < len(inicios) else total
+        if b - a < 0.4:
+            continue
+        coberto = sum(max(0.0, min(b, y) - max(a, x)) for x, y in mantidos)
+        if coberto / (b - a) <= 0.4:
+            sig = analise.assinatura_quadro(base, (a + b) / 2)
+            if sig:
+                novos.append(sig)
+    if novos:
+        ap = aprendizado()
+        ap["evitar_assinaturas"] = (list(ap.get("evitar_assinaturas", [])) + novos)[-40:]
+        ap.setdefault("historico", []).append({"quando": time.time(), "texto": "Apagou %d cena(s) do local no editor; o app vai evitar imagens parecidas." % len(novos)})
+        salvar_aprendizado(ap)
+    return len(novos)
+
+
+def render_duracao(arq):
+    import render
+    return render.duracao(arq)
+
+
+def timeline_operar(pid, d):
+    import render
+    import timeline
+    op = d.get("op")
+    sessao = _tl_sessao(pid)
+    if op == "ver":
+        return _tl_visao(pid, sessao)
+    f = {
+        "dividir": lambda: sessao.aplicar_op(timeline.dividir, float(d["t"])),
+        "aparar": lambda: sessao.aplicar_op(timeline.aparar, d["clipe"], d.get("ini"), d.get("fim")),
+        "excluir": lambda: sessao.aplicar_op(timeline.excluir, d["clipe"], bool(d.get("ondulado", True))),
+        "mover": lambda: sessao.aplicar_op(timeline.mover, d["clipe"], int(d["posicao"])),
+        "duplicar": lambda: sessao.aplicar_op(timeline.duplicar, d["clipe"]),
+        "propriedades": lambda: sessao.aplicar_op(timeline.propriedades, d["clipe"], d.get("vol"), d.get("vel"),
+                                                  d.get("fade_in"), d.get("fade_out")),
+        "musica": lambda: sessao.aplicar_op(timeline.musica_volume, d.get("db")),
+        "overlay_remover": lambda: sessao.aplicar_op(timeline.overlay_remover, d["apoio"]),
+        "overlay_editar": lambda: sessao.aplicar_op(timeline.overlay_editar, d["apoio"], t=d.get("t"), dur=d.get("dur"),
+                                                    x=d.get("x"), y=d.get("y"), escala=d.get("escala"), audio=d.get("audio"), vol=d.get("vol")),
+        "para_apoio": lambda: sessao.aplicar_op(timeline.para_apoio, d["clipe"], str(dir_projeto(pid) / "trabalho" / "montagem_base.mp4"),
+                                                bool(d.get("ondulado", False))),
+        "desfazer": sessao.desfazer,
+        "refazer": sessao.refazer,
+    }
+    if op == "substituir":
+        arq = _tl_take(pid, d["take"])
+        info = timeline.sondar(arq)
+        if not info["video"] or info["dur"] < 0.5:
+            raise ValueError("Esse take não tem imagem suficiente para usar")
+        sessao.aplicar_op(timeline.substituir, d["clipe"], arq, info["dur"], arq.name)
+    elif op == "overlay_adicionar":
+        arq = _tl_take(pid, d["take"])
+        info = timeline.sondar(arq)
+        tipo = "video" if arq.suffix.lower() in VIDEO_EXT else "imagem"
+        sessao.aplicar_op(timeline.overlay_adicionar, arq, tipo, float(d.get("t", 0)), float(d.get("dur", 2.0)), info["dur"] if tipo == "video" else None, bool(d.get("audio", False)) and info["audio"])
+    elif op == "original":
+        dur = render.duracao(dir_projeto(pid) / "trabalho" / "montagem_base.mp4")
+        sessao.voltar_ao_original(lambda: timeline.nova(dur, "Edição automática"))
+    elif op == "aplicar":
+        p = ler_projeto(pid)
+        if p.get("estado") != "previa":
+            raise ValueError("Só dá para aplicar a edição num vídeo esperando aprovação.")
+        t = dir_projeto(pid) / "trabalho"
+        tl = sessao.tl
+        timeline.validar(tl)
+        try:
+            aprender_com_timeline(pid, tl)
+        except Exception:
+            traceback.print_exc()   # aprender é um bônus: nunca atrapalha a edição
+        cfg0 = config_edicao(p)
+        W, H = render.tamanho(cfg0)
+        fps = int(cfg0.get("fps", 30))
+        refazer_final_em_segundo_plano(
+            pid, "Aplicando a edição da timeline",
+            antes=lambda cfg: timeline.renderizar(tl, t, W, H, fps),
+            ganho_extra=lambda: float(tl.get("musica_db") or 0.0),
+            depois=sessao.marcar_aplicada)
+        return {"ok": True, "aplicando": True}
+    elif op in f:
+        f[op]()
+    else:
+        raise ValueError("Operação desconhecida")
+    return _tl_visao(pid, sessao)
+
+
+# ---------------- EDITOR DE CAPA (canvas) ----------------
+CAPA_MODELO_VERSAO = 1
+
+
+def capa_modelos_pasta():
+    d = DADOS / "capa_modelos"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def _modelo_ok(m):
+    """Valida o modelo de capa (JSON versionado) antes de gravar: só tipos e campos conhecidos, tamanhos razoáveis."""
+    if not isinstance(m, dict) or not isinstance(m.get("camadas"), list):
+        raise ValueError("Modelo de capa inválido")
+    if int(m.get("versao", 0)) > CAPA_MODELO_VERSAO:
+        raise ValueError("Este modelo é de uma versão mais nova do aplicativo")
+    if len(m["camadas"]) > 60:
+        raise ValueError("Camadas demais na capa (máximo 60)")
+    for c in m["camadas"]:
+        if c.get("tipo") not in ("texto", "forma", "imagem"):
+            raise ValueError("Tipo de camada desconhecido")
+    return {"versao": CAPA_MODELO_VERSAO, "camadas": m["camadas"]}
+
+
+def salvar_capa_arte(pid, data_url, modelo=None):
+    """Recebe o PNG/JPEG desenhado no editor visual e o transforma na capa do projeto (JPEG 1080x1920)."""
+    import base64
+    from PIL import Image
+    p = ler_projeto(pid)
+    if not p or p.get("estado") != "previa":
+        raise ValueError("Só dá para mudar a capa de um vídeo que está esperando aprovação.")
+    m = re.match(r"data:image/(png|jpeg);base64,(.+)$", data_url or "", re.S)
+    if not m:
+        raise ValueError("Imagem da capa inválida.")
+    bruto = base64.b64decode(m.group(2))
+    if len(bruto) > 25 * 1024 * 1024:
+        raise ValueError("Imagem grande demais.")
+    trabalho = dir_projeto(pid) / "trabalho"
+    trabalho.mkdir(parents=True, exist_ok=True)
+    tmp = trabalho / "_capa_arte.bin"
+    tmp.write_bytes(bruto)
+    try:
+        with Image.open(tmp) as im:
+            im = im.convert("RGB")
+            if im.size != (1080, 1920):
+                im = im.resize((1080, 1920), Image.LANCZOS)
+            dest = trabalho / ("CAPA - %s.jpg" % nome_arquivo(p["nome"]))
+            im.save(dest, "JPEG", quality=94, subsampling=0)
+    finally:
+        tmp.unlink(missing_ok=True)
+    if modelo is not None:
+        gravar(trabalho / "capa_modelo.json", _modelo_ok(modelo))
+    arq = dict(p.get("arquivos") or {})
+    arq["capa"] = str(dest)
+    atualizar(pid, arquivos=arq, rev=int(time.time() * 1000))
+    return dest
+
+
+def frame_do_video_final(pid, seg, destino):
+    p = ler_projeto(pid) or {}
+    f = (p.get("arquivos") or {}).get("video")
+    if not f or not Path(f).exists():
+        raise ValueError("Vídeo não encontrado.")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", "%.2f" % max(0.0, float(seg)), "-i", str(f), "-frames:v", "1", str(destino)],
+                   capture_output=True, check=True, timeout=30)
+    return destino
 
 
 class App(BaseHTTPRequestHandler):
@@ -1231,6 +1519,46 @@ class App(BaseHTTPRequestHandler):
                 p = ler_projeto(q["id"])
                 caminho = ((p or {}).get("prontos") or {}).get(q["k"]) or ((p or {}).get("arquivos") or {}).get(q["k"])
                 return self._arquivo(caminho, baixar=q.get("baixar") == "1") if caminho else self._json({}, 404)
+            if url.path == "/api/timeline":
+                try:
+                    return self._json(timeline_operar(q["id"], {"op": "ver"}))
+                except ValueError as e:
+                    return self._json({"erro": str(e)}, 400)
+            if url.path == "/api/timeline_quadro":
+                try:
+                    t = dir_projeto(q["id"]) / "trabalho"
+                    src = q.get("src", "base")
+                    f = t / "montagem_base.mp4" if src == "base" else _tl_take(q["id"], src)
+                    tmp = t / ("_mini_%d.jpg" % threading.get_ident())
+                    subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", "%.2f" % max(0.0, float(q.get("seg", 0))), "-i", str(f), "-frames:v", "1",
+                                    "-vf", "scale=-2:120", str(tmp)], capture_output=True, check=True, timeout=30)
+                    corpo = tmp.read_bytes()
+                    tmp.unlink(missing_ok=True)
+                except Exception:
+                    return self._json({}, 404)
+                self.send_response(200)
+                self.send_header("Content-Type", "image/jpeg")
+                self.send_header("Content-Length", str(len(corpo)))
+                self.send_header("Cache-Control", "max-age=3600")
+                self.end_headers()
+                self.wfile.write(corpo)
+                return
+            if url.path == "/api/timeline_onda":
+                try:
+                    t = dir_projeto(q["id"]) / "trabalho"
+                    src = q.get("src", "base")
+                    f = t / "montagem_base.mp4" if src == "base" else _tl_take(q["id"], src)
+                    return self._json({"picos": onda_do_arquivo(f, t / ("_onda_%s.json" % re.sub(r"\W+", "_", src)))})
+                except Exception:
+                    return self._json({"picos": []})
+            if url.path == "/api/timeline_video":
+                t = dir_projeto(q["id"]) / "trabalho"
+                src = q.get("src", "base")
+                try:
+                    f = t / "montagem_base.mp4" if src == "base" else _tl_take(q["id"], src)
+                except ValueError:
+                    return self._json({}, 404)
+                return self._arquivo(f)
             if url.path == "/api/aprendizado":
                 ap = aprendizado()
                 return self._json({"ajustes": valores_atuais(ap), "historico": ap["historico"][:60],
@@ -1266,6 +1594,42 @@ class App(BaseHTTPRequestHandler):
                 self.send_header("Content-Type", "image/jpeg")
                 self.send_header("Content-Length", str(len(corpo)))
                 self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(corpo)
+                return
+            if url.path == "/api/capa_editor":
+                import capa
+                t = dir_projeto(q["id"]) / "trabalho"
+                p = ler_projeto(q["id"]) or {}
+                mods = []
+                for f in sorted(capa_modelos_pasta().glob("*.json")):
+                    m = ler(f, None)
+                    if m:
+                        mods.append({"nome": f.stem, "modelo": m})
+                return self._json({"modelo": ler(t / "capa_modelo.json", None), "modelos": mods, "titulo": p.get("titulo") or p.get("nome"),
+                                   "subtitulo": p.get("subtitulo", ""), "logo": (DADOS / "logo.png").exists(),
+                                   "takes": sorted(f.name for f in (dir_projeto(q["id"]) / "takes").glob("*") if f.suffix.lower() in VIDEO_EXT),
+                                   "n_capas": len(p.get("capas_info") or []),
+                                   "fontes": [{"arquivo": a, "nome": n} for a, n in capa.listar_fontes()]})
+            if url.path == "/api/fonte":
+                import capa
+                nome = Path(q.get("nome", "")).name
+                for pasta in [capa.FONTES] + [Path(x) for x in capa.PASTAS_FONTES]:
+                    f = pasta / nome
+                    if f.is_file() and f.suffix.lower() in (".ttf", ".otf"):
+                        return self._arquivo(f, "font/ttf" if f.suffix.lower() == ".ttf" else "font/otf")
+                return self._json({}, 404)
+            if url.path == "/api/quadro_final":
+                try:
+                    tmp = dir_projeto(q["id"]) / "trabalho" / ("_qf_%d.jpg" % threading.get_ident())
+                    frame_do_video_final(q["id"], float(q.get("seg", 0)), tmp)
+                    corpo = tmp.read_bytes()
+                    tmp.unlink(missing_ok=True)
+                except Exception:
+                    return self._json({}, 404)
+                self.send_response(200)
+                self.send_header("Content-Type", "image/jpeg")
+                self.send_header("Content-Length", str(len(corpo)))
                 self.end_headers()
                 self.wfile.write(corpo)
                 return
@@ -1385,6 +1749,15 @@ class App(BaseHTTPRequestHandler):
                 salvar_projeto(p)
                 return self._json({"id": pid})
 
+            if url.path == "/api/timeline":
+                d = self._corpo_json()
+                try:
+                    return self._json(timeline_operar(d["id"], d))
+                except (ValueError, KeyError, TypeError) as e:
+                    return self._json({"erro": str(e) if isinstance(e, ValueError) else "Pedido inválido"}, 400)
+                except RuntimeError as e:
+                    return self._json({"erro": str(e)}, 500)
+
             if url.path == "/api/arquivo":
                 pid = q["id"]
                 nome = Path(urllib.parse.unquote(q["nome"])).name
@@ -1471,6 +1844,35 @@ class App(BaseHTTPRequestHandler):
                     self.wfile.write(corpo)
                     return
                 refazer_capa(pid, foto, rosto, **extra)
+                return self._json({"ok": True})
+
+            if url.path == "/api/capa_arte":
+                d = self._corpo_json()
+                try:
+                    salvar_capa_arte(d["id"], d.get("imagem"), d.get("modelo"))
+                except (ValueError, KeyError) as e:
+                    return self._json({"erro": str(e) if isinstance(e, ValueError) else "Pedido inválido"}, 400)
+                except Exception:
+                    traceback.print_exc()
+                    return self._json({"erro": "Não consegui salvar a capa."}, 500)
+                return self._json({"ok": True})
+
+            if url.path == "/api/capa_modelos":
+                d = self._corpo_json()
+                nome = re.sub(r"[^\w\- ]+", "", str(d.get("nome", ""))).strip()[:40]
+                if not nome:
+                    return self._json({"erro": "Dê um nome ao modelo."}, 400)
+                f = capa_modelos_pasta() / (nome + ".json")
+                if d.get("apagar"):
+                    f.unlink(missing_ok=True)
+                    return self._json({"ok": True})
+                try:
+                    m = _modelo_ok(d.get("modelo"))
+                except ValueError as e:
+                    return self._json({"erro": str(e)}, 400)
+                # modelos reaproveitáveis não levam imagens enviadas (ficam pesadas e são do projeto)
+                m["camadas"] = [c for c in m["camadas"] if not (c.get("tipo") == "imagem" and c.get("fonte") in ("upload", "take", "final", "auto"))]
+                gravar(f, m)
                 return self._json({"ok": True})
 
             if url.path == "/api/capa_imagem":
@@ -1567,7 +1969,7 @@ class App(BaseHTTPRequestHandler):
                     if "musica_nao_combinou" in motivos and p.get("musica_nome"):
                         recusadas.append(p["musica_nome"])
                     atualizar(pid, estado="na_fila", etapa="Na fila para refazer", pct=0,
-                              musicas_recusadas=recusadas, erro=None)
+                              musicas_recusadas=recusadas, erro=None, variacao=int(p.get("variacao", 0)) + 1)
                     enfileirar(pid)
                 elif acao == "cancelar":
                     import render
@@ -1595,7 +1997,7 @@ class App(BaseHTTPRequestHandler):
                         escolhida = next((Path(m["caminho"]) for m in lista_musicas() if m["nome"] == d["musica"]), None)
                     if escolhida is None:
                         evitar = list(p.get("musicas_recusadas", [])) + ([p["musica_nome"]] if p.get("musica_nome") else [])
-                        escolhida = escolher_musica(p.get("estilo"), evitar)
+                        escolhida = escolher_musica(p.get("estilo"), evitar, "%s|%s" % (pid, p.get("variacao", 0)))
                     if escolhida is None:
                         return self._json({"erro": "Não há outra música para trocar. Adicione músicas em Ajustes."}, 400)
                     refazer_final_em_segundo_plano(pid, "Trocando a música", musica=escolhida)

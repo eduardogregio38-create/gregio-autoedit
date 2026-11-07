@@ -13,6 +13,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ / "motor"))
 import analise  # noqa: E402
 import editor  # noqa: E402
+import qualidade  # noqa: E402
 import render  # noqa: E402
 
 F = "ffmpeg"
@@ -68,7 +69,13 @@ def rodar(nome, preparar, esperar_erro=False, **cfg_extra):
         assert Path(r["video"]).exists() and duracao(r["video"]) > 3, "vídeo final ruim"
         assert r["capa"] and Path(r["capa"]).exists(), "sem capa"
         assert "resumo" in r
-        print("  ok: %.1f s de vídeo" % duracao(r["video"]))
+        W, H = render.tamanho(cfg)
+        q = qualidade.verificar(r["video"], {"largura": W, "altura": H, "audio": True, "duracao": r["duracao"],
+                                             "lufs": cfg["audio"]["loudness_final_lufs"], "tolerancia_lufs": 3.0})
+        # vídeos sintéticos (cor lisa) acendem avisos de imagem parada; o que não pode aparecer é defeito técnico de arquivo
+        graves = [b for b in q["bloqueios"] if b["codigo"] not in ("congelado", "silencio", "loudness")]
+        assert not graves, "o quality gate achou defeito no vídeo final: %s" % graves
+        print("  ok: %.1f s de vídeo (quality gate: %s)" % (duracao(r["video"]), "passou" if q["ok"] else [b["codigo"] for b in q["bloqueios"]]))
         return True
     finally:
         shutil.rmtree(base, ignore_errors=True)

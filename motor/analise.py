@@ -97,6 +97,68 @@ def transcrever(path: Path, cfg, cache_dir: Path):
     return resultado
 
 
+_ROSTO = None
+
+
+def _detector_rosto():
+    """Haar do próprio OpenCV, se o arquivo vier na instalação. Sem ele, só não há bônus de rosto."""
+    global _ROSTO
+    if _ROSTO is None:
+        try:
+            c = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
+            _ROSTO = c if not c.empty() else False
+        except Exception:
+            _ROSTO = False
+    return _ROSTO
+
+
+def assinatura_quadro(path, t):
+    """Assinatura de cor (a mesma usada na escolha das imagens) de um quadro do vídeo no tempo t."""
+    cap = cv2.VideoCapture(str(path))
+    cap.set(cv2.CAP_PROP_POS_MSEC, max(0.0, t) * 1000)
+    ok, frame = cap.read()
+    cap.release()
+    if not ok:
+        return None
+    h, w = frame.shape[:2]
+    pequeno = cv2.resize(frame, (320, int(320 * h / w)))
+    hsv = cv2.cvtColor(cv2.resize(pequeno, (64, 64)), cv2.COLOR_BGR2HSV)
+    hist = cv2.calcHist([hsv], [0, 1], None, [8, 4], [0, 180, 0, 256]).flatten()
+    return (hist / (hist.sum() + 1e-9)).tolist()
+
+
+def saliencia(cinza):
+    """Mapa de saliência por contraste com a média da imagem (sem modelo): onde está o que chama atenção."""
+    g = cv2.GaussianBlur(cv2.resize(cinza, (64, 64)).astype(np.float32), (0, 0), 2)
+    m = np.abs(g - float(np.median(g))) ** 1.5
+    return m / (m.max() + 1e-9)
+
+
+def composicao(cinza):
+    """0 a 1. Premia assunto concentrado e perto do centro ou dos terços; castiga quando tudo está colado na borda."""
+    m = saliencia(cinza)
+    tot = m.sum() + 1e-9
+    ys, xs = np.mgrid[0:64, 0:64]
+    cx, cy = float((m * xs).sum() / tot) / 63, float((m * ys).sum() / tot) / 63
+    alvos = [(0.5, 0.5), (1 / 3, 1 / 3), (2 / 3, 1 / 3), (1 / 3, 2 / 3), (2 / 3, 2 / 3), (0.5, 1 / 3), (0.5, 2 / 3)]
+    d = min(((cx - a) ** 2 + (cy - b) ** 2) ** 0.5 for a, b in alvos)
+    return float(max(0.0, 1 - d * 3.2))
+
+
+def inclinacao(cinza):
+    """Ângulo (graus) da linha quase horizontal dominante: horizonte torto. 0 se não há linha clara."""
+    b = cv2.Canny(cv2.GaussianBlur(cinza, (5, 5), 0), 60, 150)
+    linhas = cv2.HoughLinesP(b, 1, np.pi / 180, 60, minLineLength=cinza.shape[1] // 3, maxLineGap=8)
+    if linhas is None:
+        return 0.0
+    angs = []
+    for x1, y1, x2, y2 in linhas.reshape(-1, 4):
+        a = np.degrees(np.arctan2(y2 - y1, x2 - x1))
+        if abs(a) <= 15:
+            angs.append(a)
+    return float(np.median(angs)) if len(angs) >= 2 else 0.0
+
+
 def qualidade_visual(path: Path, amostras_por_seg=1.0, detalhes=False):
     """Nota de imagem ao longo do tempo: nitidez, exposição e tremor.
     Retorna lista [(tempo, nota)] com nota de 0 a 1."""
@@ -119,7 +181,15 @@ def qualidade_visual(path: Path, amostras_por_seg=1.0, detalhes=False):
         brilho = cinza.mean() / 255
         movimento = 0.0 if anterior is None else float(np.mean(cv2.absdiff(cinza, anterior))) / 255
         anterior = cinza
-        dados.append((idx / fps, nitidez, brilho, movimento))
+        face = 0.0
+        det = _detector_rosto() if detalhes else False
+        if det:
+            for (x, y, fw, fh) in det.detectMultiScale(cinza, 1.2, 5, minSize=(30, 30)):
+                area = fw * fh / float(cinza.shape[0] * cinza.shape[1])
+                cortado = x <= 1 or y <= 1 or x + fw >= cinza.shape[1] - 1
+                if 0.02 <= area <= 0.4 and not cortado:
+                    face = 1.0
+        dados.append((idx / fps, nitidez, brilho, movimento, composicao(cinza), inclinacao(cinza), face))
         if detalhes:  # assinatura de cor (para escolher imagens de lugares diferentes)
             hsv = cv2.cvtColor(cv2.resize(pequeno, (64, 64)), cv2.COLOR_BGR2HSV)
             h = cv2.calcHist([hsv], [0, 1], None, [8, 4], [0, 180, 0, 256]).flatten()
@@ -132,10 +202,12 @@ def qualidade_visual(path: Path, amostras_por_seg=1.0, detalhes=False):
     nit = np.log1p([d[1] for d in dados])
     nit = (nit - nit.min()) / (np.ptp(nit) + 1e-6) if len(nit) > 1 else np.ones_like(nit)
     notas = []
-    for (t, _, brilho, mov), n in zip(dados, nit):
+    for (t, _, brilho, mov, comp, incl, face), n in zip(dados, nit):
         exposicao = 1 - min(1, abs(brilho - 0.5) * 2.2)      # foge de muito escuro/estourado
         estabilidade = 1 - min(1, max(0, mov - 0.02) * 12)    # pouco movimento ok, tremor não
-        notas.append((t, 0.45 * n + 0.25 * exposicao + 0.30 * estabilidade))
+        torto = min(1.0, max(0.0, abs(incl) - 2.0) / 8.0)     # horizonte inclinado mais de 2 graus
+        nota = 0.38 * n + 0.22 * exposicao + 0.26 * estabilidade + 0.14 * comp - 0.10 * torto + 0.06 * face
+        notas.append((t, max(0.0, min(1.0, nota))))
     if detalhes:
         return notas, float(np.mean([d[2] for d in dados])), assin
     return notas

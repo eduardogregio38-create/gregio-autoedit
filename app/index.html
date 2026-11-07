@@ -93,6 +93,47 @@ textarea{min-height:70px}
 .ajuste small{color:var(--suave);display:block}
 .hist{font-size:14px;padding:10px 0;border-bottom:1px solid var(--linha)}
 .hist .q{color:var(--suave);font-size:12px}
+
+.tl-grade{display:grid;grid-template-columns:230px 1fr;gap:16px}
+@media(max-width:760px){.tl-grade{grid-template-columns:1fr}}
+.tl-tela{position:relative;background:#000;border-radius:10px;overflow:hidden;aspect-ratio:9/16;max-height:380px;margin:0 auto}
+.tl-tela video{width:100%;height:100%;object-fit:contain}
+.tl-tela .preto{position:absolute;inset:0;background:#000;color:#777;display:none;align-items:center;justify-content:center;font-size:13px}
+.tl-barra{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.tl-barra button,.tl-insp button{border:1px solid var(--linha);background:var(--fundo);color:var(--texto);border-radius:8px;padding:7px 10px;font-size:13px;cursor:pointer}
+.tl-barra button:disabled{opacity:.4;cursor:default}
+.tl-trilho{position:relative;overflow-x:auto;border:1px solid var(--linha);border-radius:10px;background:var(--fundo);padding-bottom:6px}
+.tl-regua{position:relative;height:22px;border-bottom:1px solid var(--linha);cursor:pointer;font-size:10px;color:var(--suave)}
+.tl-regua i{position:absolute;top:0;bottom:0;border-left:1px solid var(--linha);padding-left:3px;font-style:normal}
+.tl-faixa{position:relative;height:64px;margin-top:6px}
+.tl-faixa.o{height:26px}
+.tl-clipe{position:absolute;top:0;height:64px;border-radius:8px;border:2px solid #4a6cf7;background:#26304f center/auto 100% repeat-x;overflow:hidden;cursor:grab;box-sizing:border-box}
+.tl-clipe.sel{border-color:#ffd400;box-shadow:0 0 0 2px rgba(255,212,0,.35)}
+.tl-clipe.vazio{background:repeating-linear-gradient(45deg,#222,#222 6px,#2d2d2d 6px,#2d2d2d 12px);border-style:dashed}
+.tl-tira{position:absolute;inset:0;display:flex;opacity:.85}.tl-tira img{height:100%;object-fit:cover;flex:none;pointer-events:none}.tl-onda{position:absolute;left:0;bottom:0;height:22px;width:100%;pointer-events:none;opacity:.8}
+.tl-clipe span{position:absolute;left:6px;bottom:3px;font-size:10px;background:rgba(0,0,0,.65);color:#fff;border-radius:4px;padding:1px 5px;max-width:90%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl-clipe b{position:absolute;top:0;bottom:0;width:8px;cursor:ew-resize;background:rgba(255,255,255,.25)}
+.tl-clipe b.e{left:0}.tl-clipe b.d{right:0}
+.tl-ap{position:absolute;top:2px;height:22px;border-radius:5px;background:#e0558a;color:#fff;font-size:10px;padding:3px 6px;box-sizing:border-box;overflow:hidden;white-space:nowrap;cursor:pointer}
+.tl-ap.sel{outline:2px solid #ffd400}
+.tl-cabeca{position:absolute;top:0;bottom:0;width:2px;background:#ff3b30;pointer-events:none;z-index:3}
+.tl-insp{margin-top:10px;font-size:13px}
+.tl-insp label{display:flex;align-items:center;gap:8px;margin:6px 0}
+.tl-insp input[type=range]{flex:1}
+
+.ce-grade{display:grid;grid-template-columns:330px 1fr;gap:16px}
+@media(max-width:820px){.ce-grade{grid-template-columns:1fr}}
+.ce-tela{position:relative;width:310px;height:551px;margin:0 auto;background:#222;border-radius:8px;overflow:hidden;touch-action:none}
+.ce-tela canvas{position:absolute;inset:0;width:100%;height:100%}
+.ce-lado label{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px}
+.ce-lado input[type=text],.ce-lado select,.ce-lado textarea{flex:1;min-width:0}
+.ce-lado input[type=range]{flex:1}
+.ce-lado h4{margin:12px 0 4px;font-size:13px}
+.ce-lado .mini button,.ce-barra button{border:1px solid var(--linha);background:var(--fundo);color:var(--texto);border-radius:8px;padding:6px 9px;font-size:12px;cursor:pointer}
+.ce-barra{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;justify-content:center}
+.ce-camada{display:flex;gap:6px;align-items:center;padding:5px 7px;border:1px solid var(--linha);border-radius:7px;margin:3px 0;font-size:12px;cursor:pointer}
+.ce-camada.sel{border-color:#ffd400;background:rgba(255,212,0,.12)}
+.ce-camada span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fundo-modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
 .modal{background:var(--cartao);border-radius:16px;padding:22px;max-width:520px;width:100%;max-height:90vh;overflow:auto}
 .motivos label{display:flex;gap:10px;align-items:center;color:var(--texto);font-size:15px;padding:7px 0;cursor:pointer}
@@ -512,6 +553,62 @@ a{color:var(--acento)}
   <div class="botoes"><button class="botao" id="legenda-ok">Aplicar</button><button class="botao claro" id="legenda-fechar">Fechar</button></div>
 </div></div>
 
+<div class="fundo-modal" id="modal-tl"><div class="modal" style="max-width:1080px">
+  <h3 style="margin-bottom:4px">Editor do vídeo</h3>
+  <p class="sub" style="margin-top:0">Dividir, cortar, apagar, reordenar, trocar take e ajustar volume ou velocidade. Nada do que você filmou é alterado. Quando terminar, aperte "Aplicar": o vídeo é refeito com música, legenda e revisão técnica.</p>
+  <div class="tl-grade">
+    <div><div class="tl-tela"><video id="tl-video" playsinline preload="auto"></video><div class="preto" id="tl-preto">Espaço vazio</div><div id="tl-apbox" style="display:none;position:absolute;border:2px dashed #ff5fa2;background:rgba(255,95,162,.18);cursor:move;touch-action:none"></div></div>
+      <div style="text-align:center;font-size:13px;margin-top:6px"><span id="tl-tempo">0.0 / 0.0 s</span></div>
+      <div class="tl-barra" style="justify-content:center"><button id="tl-play">▶ Tocar</button></div>
+      <p class="sub" style="font-size:11px;text-align:center">A prévia mostra as imagens e o som dos takes. A música e a legenda entram quando você aplica.</p></div>
+    <div>
+      <div class="tl-barra">
+        <button id="tl-desfazer" title="Ctrl+Z">↶ Desfazer</button><button id="tl-refazer" title="Ctrl+Shift+Z">↷ Refazer</button>
+        <button id="tl-dividir" title="S">✂ Dividir</button><button id="tl-excluir" title="Delete">Apagar e fechar o espaço</button>
+        <button id="tl-excluir2" title="Shift+Delete">Apagar e deixar vazio</button><button id="tl-dup">Duplicar</button><button id="tl-apoio-btn" title="Move o clipe para a faixa de cima, em tela cheia, com o som dele">⬆ Para a faixa de apoio</button>
+        <button id="tl-esq" title="Alt+←">◀ Mover</button><button id="tl-dir" title="Alt+→">Mover ▶</button>
+        <label style="font-size:12px;color:var(--suave)">Zoom <input type="range" id="tl-zoom" min="20" max="200" value="70" style="width:90px"></label>
+      </div>
+      <div class="tl-trilho" id="tl-trilho"><div class="tl-regua" id="tl-regua"></div>
+        <div class="tl-faixa" id="tl-faixa"></div><div class="tl-faixa o" id="tl-over"></div><div class="tl-cabeca" id="tl-cabeca"></div></div>
+      <div class="tl-insp" id="tl-insp"></div>
+    </div>
+  </div>
+  <div id="tl-previa" style="display:none;margin-top:12px;text-align:center"><video id="tl-previa-v" controls playsinline style="max-height:420px;max-width:100%;border-radius:10px;background:#000"></video>
+    <p class="sub" style="font-size:12px">Prévia completa, com música, legenda e revisão técnica. Dá para continuar editando e gerar de novo.</p></div>
+  <div class="botoes" style="margin-top:14px"><button class="botao claro" id="tl-prev">Ver prévia completa</button><button class="botao verde" id="tl-aplicar">Aplicar ao vídeo</button>
+    <button class="botao claro" id="tl-original">Voltar ao original</button><button class="botao claro" id="tl-fechar">Fechar</button>
+    <span id="tl-status" class="sub" style="align-self:center"></span></div>
+</div></div>
+
+<div class="fundo-modal" id="modal-ce"><div class="modal" style="max-width:1040px">
+  <h3 style="margin-bottom:4px">Editor de capa</h3>
+  <p class="sub" style="margin-top:0">Monte a capa em camadas: fundo, textos, formas, logo. Arraste para mover, puxe o canto para mudar o tamanho. As linhas amarelas ajudam a centralizar.</p>
+  <div class="ce-grade">
+    <div><div class="ce-tela" id="ce-tela"><canvas id="ce-cv" width="1080" height="1920"></canvas><canvas id="ce-ov" width="1080" height="1920"></canvas></div>
+      <div class="ce-barra"><button id="ce-desfazer">↶ Desfazer</button><button id="ce-refazer">↷ Refazer</button>
+        <label style="font-size:12px"><input type="checkbox" id="ce-grade-ck" checked> Grade e área segura</label>
+        <label style="font-size:12px"><input type="checkbox" id="ce-snap-ck" checked> Grudar nas guias</label></div></div>
+    <div class="ce-lado">
+      <h4>Começar de</h4>
+      <div class="mini" style="display:flex;gap:6px;flex-wrap:wrap">
+        <select id="ce-take"></select><input type="number" id="ce-seg" value="0" min="0" step="0.5" style="width:70px"><button id="ce-bg-take">Quadro do take</button>
+        <button id="ce-bg-final">Quadro do vídeo final</button><select id="ce-auto-n"></select><button id="ce-bg-auto">Capa automática</button>
+        <button id="ce-bg-img">Minha imagem</button><input type="file" id="ce-arq" accept="image/png,image/jpeg" style="display:none"><button id="ce-bg-cor">Cor lisa</button></div>
+      <h4>Adicionar</h4>
+      <div class="mini" style="display:flex;gap:6px;flex-wrap:wrap"><button id="ce-add-texto">+ Texto</button><button id="ce-add-ret">+ Retângulo</button><button id="ce-add-elipse">+ Elipse</button><button id="ce-add-tri">+ Triângulo</button><button id="ce-add-estrela">+ Estrela</button><button id="ce-add-linha">+ Linha</button><button id="ce-add-logo">+ Logo</button><button id="ce-add-img">+ Imagem</button><input type="file" id="ce-arq2" accept="image/png,image/jpeg" style="display:none"></div>
+      <h4>Camadas (de cima para baixo)</h4><div id="ce-camadas"></div>
+      <div class="mini" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px"><button id="ce-sobe">▲ Subir</button><button id="ce-desce">▼ Descer</button><button id="ce-dup">Duplicar</button><button id="ce-apaga">Apagar</button><button id="ce-vis">Mostrar/ocultar</button></div>
+      <h4>Propriedades</h4><div id="ce-props"></div>
+      <h4>Modelos</h4>
+      <div class="mini" style="display:flex;gap:6px;flex-wrap:wrap"><select id="ce-modelos"><option value="">modelos salvos…</option></select><button id="ce-usar-modelo">Aplicar</button>
+        <input type="text" id="ce-nome-modelo" placeholder="nome do modelo" style="width:130px"><button id="ce-salvar-modelo">Salvar modelo</button></div>
+    </div>
+  </div>
+  <div class="botoes" style="margin-top:14px"><button class="botao verde" id="ce-usar">Usar como capa do vídeo</button>
+    <button class="botao claro" id="ce-png">Baixar PNG</button><button class="botao claro" id="ce-jpg">Baixar JPEG</button><button class="botao claro" id="ce-fechar">Fechar</button></div>
+</div></div>
+
 <div class="fundo-modal" id="modal-musica"><div class="modal">
   <h3>Trocar a música</h3>
   <p class="sub">O vídeo não é renderizado de novo: só o áudio é refeito, em poucos segundos.</p>
@@ -806,19 +903,28 @@ function textoResumo(p){
   const cortado = r.cortado>=1 ? ` · tirei ${Math.round(r.cortado)} s de pausas e erros` : "";
   return `<div class="resumo">${r.duracao} s · ${r.cenas} cenas${cortado}${(r.avisos||[]).map(a=>`<span class="av">⚠ ${esc(a)}</span>`).join("")}</div>`;
 }
+function textoQualidade(p){
+  const q = p.qualidade; if (!q || q.ok===null) return "";
+  const li = (a)=>`<li>${esc(a.texto)}</li>`;
+  const corr = (q.correcoes||[]).map(c=>`<div class="sub" style="margin:4px 0">Corrigi sozinho: ${esc(c)}.</div>`).join("");
+  if (q.ok === false) return `<div class="qualidade" style="border:1px solid var(--vermelho);border-radius:10px;padding:8px 12px;margin:8px 0;font-size:13px"><b style="color:var(--vermelho)">Revisão necessária</b> antes de aprovar:<ul style="margin:6px 0 0 18px">${q.bloqueios.map(li).join("")}</ul>${q.avisos.length?`<div class="sub" style="margin-top:6px">Também vale olhar:</div><ul style="margin:2px 0 0 18px">${q.avisos.map(li).join("")}</ul>`:""}${corr}</div>`;
+  return `<div class="qualidade" style="border:1px solid var(--linha);border-radius:10px;padding:8px 12px;margin:8px 0;font-size:13px"><b style="color:var(--verde)">&#10003; Passou na revisão técnica</b>${q.medidas&&q.medidas.lufs!=null?` <span class="sub">volume ${q.medidas.lufs} LUFS · ${q.medidas.largura}x${q.medidas.altura}</span>`:""}${q.avisos.length?`<div class="sub" style="margin-top:6px">Revisão sugerida:</div><ul style="margin:2px 0 0 18px">${q.avisos.map(li).join("")}</ul>`:""}${corr}</div>`;
+}
 function cardPrevia(p){
   return `<div class="video"><div class="midias">
       <div>${p.tem.video ? `<video controls playsinline preload="metadata" src="${midia(p,'video')}&v=${vers(p)}"></video>` : ""}</div>
       <div>${p.tem.capa ? `<img loading="lazy" src="${midia(p,'capa')}&v=${vers(p)}">` : ""}</div></div>
     <div class="corpo"><div class="nome">${esc(p.nome)}</div>
       <div class="detalhe">${p.modo==="entrevista" ? "Entrevista · " : ""}${p.duracao? p.duracao+" s de vídeo":""}${p.segundos? " · editado em "+minutos(p.segundos):""}${p.musica_nome? " · música: "+esc(p.musica_nome):" · sem música"}</div>
-      ${textoResumo(p)}
+      ${textoResumo(p)}${textoQualidade(p)}
       <div class="botoes"><button class="botao verde" onclick="acao('aprovar','${p.id}')">Aprovar</button>
       <button class="botao vermelho" onclick="reprovar('reprovar','${p.id}')">Reprovar</button>
       <button class="botao claro" onclick="excluir('${p.id}')">Excluir</button></div>
       <div class="botoes" style="margin-top:8px"><button class="botao claro pequeno" onclick="abrirCapa('${p.id}')">Capa</button>
+      <button class="botao claro pequeno" onclick="abrirEditorCapa('${p.id}')">Editor de capa</button>
       ${p.pode_ajustar ? `<button class="botao claro pequeno" onclick="abrirMusica('${p.id}')">Trocar a música</button>
-      <button class="botao claro pequeno" onclick="abrirLegenda('${p.id}')">Corrigir legenda</button>` : ""}</div></div></div>`;
+      <button class="botao claro pequeno" onclick="abrirLegenda('${p.id}')">Corrigir legenda</button>
+      <button class="botao claro pequeno" onclick="abrirTimeline('${p.id}')">Abrir no editor</button>` : ""}</div></div></div>`;
 }
 function cardFinal(p){
   const b = (rot, k) => p.tem[k] ? `<a class="botao claro pequeno" style="text-decoration:none" href="${midia(p,k)}&baixar=1">${rot}</a>` : "";
@@ -977,7 +1083,7 @@ async function atualizar(){
     $("#andamento").innerHTML = andamento.filter(p=>p.modo!=="entrevista").map(linhaProj).join("") || vazio;
     $("#andamento-ent").innerHTML = andamento.filter(p=>p.modo==="entrevista").map(linhaProj).join("") || vazio;
     const previas = projetos.filter(p=>p.estado==="previa"), finais = projetos.filter(p=>p.estado==="pronto");
-    const c1 = JSON.stringify(previas.map(p=>p.id+"|"+vers(p)+"|"+(p.pode_ajustar?1:0)));
+    const c1 = JSON.stringify(previas.map(p=>p.id+"|"+vers(p)+"|"+(p.pode_ajustar?1:0)+"|"+(p.qualidade?p.qualidade.quando:0)));
     if (c1 !== chavePrevias){ $("#previas").innerHTML = previas.map(cardPrevia).join("") || `<div class="vazio">Nenhum vídeo esperando.</div>`; chavePrevias = c1; }
     const termo = ($("#busca").value||"").trim().toLowerCase();
     const finaisVis = termo ? finais.filter(p=>(p.nome||"").toLowerCase().includes(termo)) : finais;
@@ -1335,6 +1441,423 @@ async function conferirAvisos(){
     r.avisos.forEach(a=>{ if (window.gregioApp && gregioApp.notificar) gregioApp.notificar(a.titulo, a.texto); else if (!a.erro && "Notification" in window && Notification.permission==="granted") new Notification(a.titulo, {body:a.texto}); toast(a.titulo+": "+a.texto, 8000); }); }catch(e){}
 }
 setInterval(()=>{ if (ESTADO.logado) conferirAvisos(); }, 3000);
+
+// ---------------- EDITOR (timeline) ----------------
+let TL = null;
+const tlFmt = t => (t||0).toFixed(1);
+function tlDur(c){ return (c.fim-c.ini)/(c.vel||1); }
+function tlPos(){ let t=0; return TL.timeline.faixas.video.map(c=>{ const a=t; t+=tlDur(c); return {c, a, b:t}; }); }
+function tlAchar(t){ const ps=tlPos(); return ps.find(p=>t>=p.a && t<p.b) || ps[ps.length-1]; }
+function tlSrc(c){ return c.fonte==="base" ? "base" : (c.fonte||"").split(/[\\/]/).pop(); }
+async function abrirTimeline(id){
+  try{ const r = await api("/api/timeline?id="+id);
+    TL = {id, ...r, t:0, sel:null, selAp:null, px:70, tocando:false, quando:0};
+    $("#tl-zoom").value = TL.px; $("#modal-tl").style.display="flex"; tlDesenhar(); tlIr(0);
+  }catch(e){ toast(e.message); }
+}
+async function tlOp(corpo){
+  try{ const r = await api("/api/timeline", {id:TL.id, ...corpo}); if (r.aplicando) return r;
+    const t=TL.t, sel=TL.sel, ap=TL.selAp, px=TL.px; TL = {id:TL.id, ...r, t, sel, selAp:ap, px, tocando:false};
+    if (!TL.timeline.faixas.video.some(c=>c.id===TL.sel)) TL.sel=null;
+    tlDesenhar(); tlIr(Math.min(TL.t, Math.max(0,TL.duracao-0.05))); return r;
+  }catch(e){ toast(e.message); }
+}
+function tlDesenhar(){
+  const v = TL.timeline.faixas.video, px = TL.px, total = Math.max(TL.duracao, 1);
+  const larg = Math.ceil(total*px)+40;
+  $("#tl-regua").style.width = $("#tl-faixa").style.width = $("#tl-over").style.width = larg+"px";
+  let r=""; const passo = px>=100?1:(px>=45?2:5);
+  for (let s=0; s<=total; s+=passo) r += `<i style="left:${s*px}px">${s}s</i>`;
+  $("#tl-regua").innerHTML = r;
+  let h="", a=0;
+  v.forEach(c=>{ const d=tlDur(c), w=d*px;
+    let tira = "";
+    if (c.fonte){ const n = Math.max(1, Math.min(14, Math.round(w/44))), lw = w/n;
+      for (let i=0;i<n;i++){ const seg = c.ini + ((i+.5)*lw/px)*(c.vel||1);
+        tira += `<img draggable="false" src="${comChave(`/api/timeline_quadro?id=${TL.id}&src=${encodeURIComponent(tlSrc(c))}&seg=${seg.toFixed(1)}`)}" style="width:${lw}px">`; } }
+    h += `<div class="tl-clipe ${c.fonte?"":"vazio"} ${c.id===TL.sel?"sel":""}" data-id="${c.id}" style="left:${a*px}px;width:${w}px"><div class="tl-tira">${tira}</div><canvas class="tl-onda" width="${Math.max(1,Math.round(w))}" height="22" data-id="${c.id}"></canvas><b class="e"></b><b class="d"></b><span>${esc(c.nome||"")} · ${d.toFixed(1)}s${c.vel&&c.vel!==1?" · "+c.vel+"x":""}</span></div>`;
+    a+=d; });
+  $("#tl-faixa").innerHTML = h;
+  v.forEach(c=>{ if (c.fonte) tlOnda(c); });
+  $("#tl-over").innerHTML = TL.timeline.faixas.overlay.map(o=>`<div class="tl-ap ${o.id===TL.selAp?"sel":""}" data-ap="${o.id}" style="left:${o.t*px}px;width:${Math.max(30,o.dur*px)}px">${esc(o.nome||"apoio")}</div>`).join("");
+  $("#tl-desfazer").disabled = !TL.pode_desfazer; $("#tl-refazer").disabled = !TL.pode_refazer;
+  $("#tl-status").textContent = TL.aplicada ? "Sem mudanças pendentes" : "Mudanças ainda não aplicadas";
+  $("#tl-aplicar").disabled = TL.aplicada;
+  tlInspetor(); tlCabeca(); tlApBox();
+}
+const TL_ONDA = {};
+async function tlOnda(c){
+  const src = tlSrc(c), cv = document.querySelector(`.tl-onda[data-id="${c.id}"]`); if (!cv) return;
+  if (!TL_ONDA[src]) TL_ONDA[src] = api(`/api/timeline_onda?id=${TL.id}&src=${encodeURIComponent(src)}`).then(r=>r.picos||[]).catch(()=>[]);
+  const picos = await TL_ONDA[src], x = cv.getContext("2d"), W = cv.width, H = cv.height; x.clearRect(0,0,W,H); x.fillStyle = "rgba(255,255,255,.85)";
+  const a = Math.floor(c.ini*20), b = Math.ceil(c.fim*20);
+  for (let i=0;i<W;i++){ const k = a + Math.floor(i/W*(b-a)), v = picos[k]||0, h = Math.max(1, v*H); x.fillRect(i, H-h, 1, h); }
+}
+function tlApBox(){
+  const ap = TL.timeline.faixas.overlay.find(x=>x.id===TL.selAp), b = $("#tl-apbox");
+  if (!ap){ b.style.display="none"; return; }
+  b.style.display="block"; b.style.width = (ap.escala*100)+"%"; b.style.height = (ap.escala*100*9/16)+"%";
+  b.style.left = (ap.x*100)+"%"; b.style.top = (ap.y*100)+"%"; b.style.transform = "translate(-50%,-50%)";
+}
+$("#tl-apbox").addEventListener("pointerdown", e=>{
+  const ap = TL.timeline.faixas.overlay.find(x=>x.id===TL.selAp); if (!ap) return; const r = $(".tl-tela").getBoundingClientRect(); const b = $("#tl-apbox"); b.setPointerCapture(e.pointerId);
+  let x = ap.x, y = ap.y;
+  const mv = ev=>{ x = Math.max(0,Math.min(1,(ev.clientX-r.left)/r.width)); y = Math.max(0,Math.min(1,(ev.clientY-r.top)/r.height)); b.style.left=(x*100)+"%"; b.style.top=(y*100)+"%"; };
+  const fim = async ()=>{ b.removeEventListener("pointermove",mv); b.removeEventListener("pointerup",fim); await tlOp({op:"overlay_editar", apoio:ap.id, x:Math.round(x*100)/100, y:Math.round(y*100)/100}); };
+  b.addEventListener("pointermove",mv); b.addEventListener("pointerup",fim);
+});
+function tlCabeca(){ $("#tl-cabeca").style.left = (TL.t*TL.px)+"px"; $("#tl-tempo").textContent = tlFmt(TL.t)+" / "+tlFmt(TL.duracao)+" s"; }
+function tlInspetor(){
+  const c = TL.timeline.faixas.video.find(x=>x.id===TL.sel), ap = TL.timeline.faixas.overlay.find(x=>x.id===TL.selAp);
+  let h = "";
+  if (c){
+    h += `<b>${esc(c.nome||"Clipe")}</b>
+    <label>Volume <input type="range" min="-30" max="12" step="1" value="${c.vol||0}" data-p="vol"><span>${c.vol||0} dB</span></label>
+    <label>Velocidade <input type="range" min="0.5" max="2" step="0.25" value="${c.vel||1}" data-p="vel"><span>${c.vel||1}x</span></label>
+    <label>Entrada suave <input type="range" min="0" max="3" step="0.25" value="${c.fade_in||0}" data-p="fade_in"><span>${c.fade_in||0} s</span></label>
+    <label>Saída suave <input type="range" min="0" max="3" step="0.25" value="${c.fade_out||0}" data-p="fade_out"><span>${c.fade_out||0} s</span></label>
+    <label>Trocar por <select id="tl-troca"><option value="">escolha um take…</option>${TL.takes.map(t=>`<option>${esc(t)}</option>`).join("")}</select></label>`;
+  }
+  if (ap){
+    h += `<hr style="border:0;border-top:1px solid var(--linha)"><b>Apoio: ${esc(ap.nome)}</b>
+    <label>Começa em <input type="range" min="0" max="${Math.max(1,TL.duracao-0.5)}" step="0.1" value="${ap.t}" data-a="t"><span>${tlFmt(ap.t)} s</span></label>
+    <label>Dura <input type="range" min="0.5" max="10" step="0.1" value="${ap.dur}" data-a="dur"><span>${tlFmt(ap.dur)} s</span></label>
+    <label>Posição X <input type="range" min="0" max="1" step="0.05" value="${ap.x}" data-a="x"><span>${ap.x}</span></label>
+    <label>Posição Y <input type="range" min="0" max="1" step="0.05" value="${ap.y}" data-a="y"><span>${ap.y}</span></label>
+    <label>Tamanho <input type="range" min="0.1" max="1" step="0.05" value="${ap.escala}" data-a="escala"><span>${ap.escala}</span></label>
+    ${ap.tipo==="video" ? `<label><input type="checkbox" data-a="audio" ${ap.audio?"checked":""}> Usar o som deste apoio</label>
+    <label>Volume do apoio <input type="range" min="-30" max="12" step="1" value="${ap.vol||0}" data-a="vol"><span>${ap.vol||0} dB</span></label>` : ""}
+    <button data-rm="1">Remover apoio</button>`;
+  }
+  h += `<hr style="border:0;border-top:1px solid var(--linha)"><label>Adicionar apoio sobre a imagem, no cursor
+    <select id="tl-apoio"><option value="">escolha um take…</option>${TL.takes.map(t=>`<option>${esc(t)}</option>`).join("")}</select></label>
+    <label>Volume da música (ajuste) <input type="range" min="-20" max="10" step="1" value="${TL.timeline.musica_db||0}" id="tl-mus"><span>${TL.timeline.musica_db||0} dB</span></label>`;
+  $("#tl-insp").innerHTML = h;
+}
+// tocar: um <video> só, trocando de arquivo conforme o clipe sob o cursor
+function tlIr(t){
+  TL.t = Math.max(0, Math.min(t, TL.duracao)); const p = tlAchar(TL.t), c = p.c, v = $("#tl-video");
+  tlCabeca();
+  if (!c.fonte){ v.pause(); $("#tl-preto").style.display="flex"; return; }
+  $("#tl-preto").style.display="none";
+  const src = comChave(`/api/timeline_video?id=${TL.id}&src=${encodeURIComponent(tlSrc(c))}`), local = c.ini + (TL.t-p.a)*(c.vel||1);
+  const ir = ()=>{ v.currentTime = local; v.playbackRate = c.vel||1; v.volume = Math.min(1, Math.pow(10,(c.vol||0)/20)); };
+  if (v.dataset.src !== src){ v.dataset.src = src; v.src = src; v.onloadedmetadata = ()=>{ ir(); if (TL.tocando) v.play().catch(()=>{}); }; } else ir();
+}
+function tlTocar(sim){
+  const v = $("#tl-video"); TL.tocando = sim; $("#tl-play").textContent = sim ? "❚❚ Pausar" : "▶ Tocar";
+  if (!sim){ v.pause(); return; }
+  if (TL.t >= TL.duracao-0.05) tlIr(0);
+  TL.quando = performance.now(); const c = tlAchar(TL.t).c; if (c.fonte) v.play().catch(()=>{});
+  const passo = ()=>{
+    if (!TL.tocando) return;
+    const agora = performance.now(), p = tlAchar(TL.t), c = p.c;
+    let t = c.fonte ? p.a + ($("#tl-video").currentTime - c.ini)/(c.vel||1) : TL.t + (agora-TL.quando)/1000;
+    if (!c.fonte) TL.quando = agora;
+    if (!(t >= p.a-0.3)) t = TL.t + 0.016;
+    if (t >= p.b-0.02){ if (p.b >= TL.duracao-0.02){ TL.t = TL.duracao; tlCabeca(); return tlTocar(false); } TL.t = p.b+0.001; tlIr(TL.t); if (TL.tocando && tlAchar(TL.t).c.fonte) $("#tl-video").play().catch(()=>{}); }
+    else { TL.t = t; tlCabeca(); }
+    requestAnimationFrame(passo);
+  };
+  requestAnimationFrame(passo);
+}
+function tlSnap(t){ // gruda nas pontas dos clipes e no cursor, se estiver perto
+  const alvos = tlPos().flatMap(p=>[p.a,p.b]).concat([TL.t]), lim = 8/TL.px;
+  const m = alvos.find(x=>Math.abs(x-t)<=lim); return m!==undefined ? m : Math.round(t*10)/10;
+}
+$("#tl-regua").addEventListener("mousedown", e=>{ const r=$("#tl-regua").getBoundingClientRect();
+  const mover = ev=>{ tlTocar(false); tlIr(Math.max(0,(ev.clientX-r.left)/TL.px)); };
+  mover(e); const fim=()=>{ removeEventListener("mousemove",mover); removeEventListener("mouseup",fim); };
+  addEventListener("mousemove",mover); addEventListener("mouseup",fim); });
+$("#tl-faixa").addEventListener("mousedown", e=>{
+  const el = e.target.closest(".tl-clipe"); if (!el) return;
+  const id = el.dataset.id, c = TL.timeline.faixas.video.find(x=>x.id===id); TL.sel = id; TL.selAp = null;
+  const borda = e.target.tagName==="B" ? e.target.className : null, x0 = e.clientX, pos0 = tlPos().findIndex(p=>p.c.id===id);
+  let mexeu = false;
+  const mv = ev=>{ mexeu = mexeu || Math.abs(ev.clientX-x0)>4; if (!mexeu) return;
+    el.style.opacity = .7; if (!borda) el.style.transform = `translateX(${ev.clientX-x0}px)`; else if (borda==="d") el.style.width = Math.max(10, el.offsetWidth + ev.clientX - x0 + 0)+"px"; };
+  const fim = async ev=>{ removeEventListener("mousemove",mv); removeEventListener("mouseup",fim);
+    const dt = (ev.clientX-x0)/TL.px;
+    if (!mexeu){ const r=$("#tl-faixa").getBoundingClientRect(); tlTocar(false); tlIr((ev.clientX-r.left)/TL.px); tlDesenhar(); return; }
+    if (borda==="d"){ await tlOp({op:"aparar", clipe:id, fim:+(c.fim + tlSnap(dt+tlPos()[pos0].b)-tlPos()[pos0].b)*1 }); }
+    else if (borda==="e"){ await tlOp({op:"aparar", clipe:id, ini:+(c.ini + dt*(c.vel||1)).toFixed(2)}); }
+    else { const ps=tlPos(), centro = ps[pos0].a + tlDur(c)/2 + dt; let nova = ps.filter(p=>p.c.id!==id && (p.a+p.b)/2 < centro).length; await tlOp({op:"mover", clipe:id, posicao:nova}); }
+  };
+  addEventListener("mousemove",mv); addEventListener("mouseup",fim); tlDesenhar();
+});
+$("#tl-over").addEventListener("mousedown", e=>{
+  const el = e.target.closest(".tl-ap"); if (!el) return; const id = el.dataset.ap, ap = TL.timeline.faixas.overlay.find(x=>x.id===id);
+  TL.selAp = id; TL.sel = null; const x0 = e.clientX, borda = e.offsetX > el.offsetWidth - 8; let mexeu = false;
+  const mv = ev=>{ mexeu = mexeu || Math.abs(ev.clientX-x0)>3; if (!mexeu) return; const dt = (ev.clientX-x0)/TL.px;
+    if (borda) el.style.width = Math.max(20,(ap.dur+dt)*TL.px)+"px"; else el.style.left = Math.max(0,(ap.t+dt)*TL.px)+"px"; };
+  const fim = async ev=>{ removeEventListener("mousemove",mv); removeEventListener("mouseup",fim); const dt = (ev.clientX-x0)/TL.px;
+    if (!mexeu) return tlDesenhar();
+    if (borda) await tlOp({op:"overlay_editar", apoio:id, dur:Math.max(0.3, Math.round((ap.dur+dt)*10)/10)});
+    else await tlOp({op:"overlay_editar", apoio:id, t:Math.max(0, tlSnap(ap.t+dt))}); };
+  addEventListener("mousemove",mv); addEventListener("mouseup",fim); tlDesenhar();
+});
+$("#tl-insp").addEventListener("change", async e=>{
+  const t=e.target;
+  if (t.dataset.p){ await tlOp({op:"propriedades", clipe:TL.sel, [t.dataset.p]: +t.value}); }
+  else if (t.dataset.a==="audio"){ await tlOp({op:"overlay_editar", apoio:TL.selAp, audio:t.checked}); }
+  else if (t.dataset.a){ await tlOp({op:"overlay_editar", apoio:TL.selAp, [t.dataset.a]: +t.value}); }
+  else if (t.id==="tl-troca" && t.value){ await tlOp({op:"substituir", clipe:TL.sel, take:t.value}); }
+  else if (t.id==="tl-apoio" && t.value){ await tlOp({op:"overlay_adicionar", take:t.value, t:TL.t, dur:2}); }
+  else if (t.id==="tl-mus"){ await tlOp({op:"musica", db:+t.value}); }
+});
+$("#tl-insp").addEventListener("click", async e=>{ if (e.target.dataset.rm) await tlOp({op:"overlay_remover", apoio:TL.selAp}); });
+$("#tl-zoom").oninput = e=>{ TL.px = +e.target.value; tlDesenhar(); };
+$("#tl-play").onclick = ()=>tlTocar(!TL.tocando);
+$("#tl-desfazer").onclick = ()=>tlOp({op:"desfazer"}); $("#tl-refazer").onclick = ()=>tlOp({op:"refazer"});
+const tlSelecionado = ()=> TL.sel ? true : (toast("Clique num clipe da linha do tempo primeiro."), false);
+$("#tl-dividir").onclick = ()=>tlOp({op:"dividir", t:TL.t});
+$("#tl-excluir").onclick = ()=>tlSelecionado() && tlOp({op:"excluir", clipe:TL.sel, ondulado:true});
+$("#tl-excluir2").onclick = ()=>tlSelecionado() && tlOp({op:"excluir", clipe:TL.sel, ondulado:false});
+$("#tl-dup").onclick = ()=>tlSelecionado() && tlOp({op:"duplicar", clipe:TL.sel});
+const tlMover = d => { if (!tlSelecionado()) return; const i=TL.timeline.faixas.video.findIndex(c=>c.id===TL.sel); tlOp({op:"mover", clipe:TL.sel, posicao:i+d}); };
+$("#tl-apoio-btn").onclick = ()=>tlSelecionado() && tlOp({op:"para_apoio", clipe:TL.sel, ondulado:false});
+$("#tl-esq").onclick = ()=>tlMover(-1); $("#tl-dir").onclick = ()=>tlMover(1);
+$("#tl-original").onclick = ()=>{ if (confirm("Descartar todas as mudanças e voltar à edição automática?")) tlOp({op:"original"}); };
+$("#tl-aplicar").onclick = async ()=>{ const r = await tlOp({op:"aplicar"}); if (r && r.aplicando){ tlTocar(false); $("#modal-tl").style.display="none"; toast("Aplicando a edição. O vídeo novo aparece aqui em instantes."); if (typeof atualizar==="function") atualizar(); } };
+$("#tl-prev").onclick = async ()=>{
+  const btn = $("#tl-prev"); btn.disabled = true; $("#tl-status").textContent = "Gerando a prévia completa…"; tlTocar(false);
+  try{
+    const antes = ((await api("/api/projetos")).projetos.find(p=>p.id===TL.id)||{}).rev;
+    const r = await tlOp({op:"aplicar"}); if (!r || !r.aplicando){ btn.disabled = false; return; }
+    for (let i=0;i<300;i++){ await new Promise(ok=>setTimeout(ok,1500));
+      const p = (await api("/api/projetos")).projetos.find(x=>x.id===TL.id);
+      if (p && p.estado==="previa" && p.rev!==antes){ const v = $("#tl-previa-v"); v.src = comChave(`/api/arquivo?id=${TL.id}&k=video&v=${p.rev}`); $("#tl-previa").style.display="block"; v.load(); break; } }
+    const nv = await api("/api/timeline?id="+TL.id); const t=TL.t, sel=TL.sel, px=TL.px; TL = {id:TL.id, ...nv, t, sel, selAp:null, px, tocando:false}; tlDesenhar();
+  }catch(e){ toast(e.message); }
+  btn.disabled = false;
+};
+$("#tl-fechar").onclick = ()=>{ tlTocar(false); $("#modal-tl").style.display="none"; };
+addEventListener("keydown", e=>{
+  if ($("#modal-tl").style.display!=="flex" || ["INPUT","SELECT","TEXTAREA"].includes(e.target.tagName)) return;
+  const k = e.key.toLowerCase(), cmd = e.ctrlKey||e.metaKey;
+  if (cmd && k==="z"){ e.preventDefault(); tlOp({op: e.shiftKey ? "refazer" : "desfazer"}); }
+  else if (k===" "){ e.preventDefault(); tlTocar(!TL.tocando); }
+  else if (k==="s" && !cmd){ tlOp({op:"dividir", t:TL.t}); }
+  else if (k==="delete" || k==="backspace"){ e.preventDefault(); tlSelecionado() && tlOp({op:"excluir", clipe:TL.sel, ondulado:!e.shiftKey}); }
+  else if (e.altKey && k==="arrowleft"){ tlMover(-1); } else if (e.altKey && k==="arrowright"){ tlMover(1); }
+  else if (k==="arrowleft"){ tlTocar(false); tlIr(TL.t-(e.shiftKey?1:0.1)); } else if (k==="arrowright"){ tlTocar(false); tlIr(TL.t+(e.shiftKey?1:0.1)); }
+  else if (k==="escape"){ $("#tl-fechar").click(); }
+});
+
+// ---------------- EDITOR DE CAPA (canvas) ----------------
+const CE_W=1080, CE_H=1920;
+let CE = null; const CE_IMG = {}, CE_FONTE = {};
+const ceCv = $("#ce-cv"), ceOv = $("#ce-ov"), ceX = ceCv.getContext("2d"), ceO = ceOv.getContext("2d");
+const ceId = ()=> "l"+Math.random().toString(36).slice(2,8);
+function ceFamilia(arq){ return "gf_"+(arq||"").replace(/\W+/g,"_"); }
+async function ceCarregarFonte(arq){
+  if (!arq || CE_FONTE[arq]) return CE_FONTE[arq];
+  CE_FONTE[arq] = (async()=>{ try{ const f = new FontFace(ceFamilia(arq), `url(${comChave("/api/fonte?nome="+encodeURIComponent(arq))})`); await f.load(); document.fonts.add(f); return true; }catch(e){ return false; } })();
+  return CE_FONTE[arq];
+}
+function ceUrlImagem(c){
+  if (c.fonte==="upload") return c.dataUrl;
+  if (c.fonte==="logo") return comChave("/api/logo");
+  if (c.fonte==="take") return comChave(`/api/quadro?id=${CE.id}&take=${encodeURIComponent(c.ref)}&seg=${c.seg||0}`);
+  if (c.fonte==="final") return comChave(`/api/quadro_final?id=${CE.id}&seg=${c.seg||0}`);
+  if (c.fonte==="auto") return comChave(`/api/capa_previa?id=${CE.id}&n=${c.ref||1}`);
+  return null;
+}
+function ceImagem(c){
+  const u = ceUrlImagem(c); if (!u) return null;
+  if (!CE_IMG[u]){ const im = new Image(); CE_IMG[u] = {im, ok:false}; im.onload = ()=>{ CE_IMG[u].ok = true; ceDesenhar(); }; im.src = u; }
+  return CE_IMG[u].ok ? CE_IMG[u].im : null;
+}
+function ceQuebrar(x, texto, larg){
+  const linhas = [];
+  texto.split("\n").forEach(par=>{ let at=""; par.split(" ").forEach(p=>{ const t = at ? at+" "+p : p; if (x.measureText(t).width > larg && at){ linhas.push(at); at = p; } else at = t; }); linhas.push(at); });
+  return linhas;
+}
+function ceMedirTexto(c){
+  ceX.font = `${c.peso||"normal"} ${c.tam}px "${ceFamilia(c.fonte)}", sans-serif`;
+  const l = ceQuebrar(ceX, c.texto||"", c.w - 2*(c.pad||0));
+  c.h = Math.round(l.length*c.tam*1.18 + 2*(c.pad||0)); return l;
+}
+function ceDesenharCamada(x, c){
+  if (c.vis===false) return;
+  x.save(); x.globalAlpha = c.op==null ? 1 : c.op; x.translate(c.x, c.y); x.rotate((c.rot||0)*Math.PI/180);
+  if (c.tipo==="forma"){
+    x.fillStyle = c.cor||"#fff";
+    if (c.forma==="elipse"){ x.beginPath(); x.ellipse(0,0,c.w/2,c.h/2,0,0,Math.PI*2); x.fill(); }
+    else if (c.forma==="triangulo"){ x.beginPath(); x.moveTo(0,-c.h/2); x.lineTo(c.w/2,c.h/2); x.lineTo(-c.w/2,c.h/2); x.closePath(); x.fill(); }
+    else if (c.forma==="estrela"){ x.beginPath(); for (let i=0;i<10;i++){ const r = i%2 ? .42 : 1, a = -Math.PI/2 + i*Math.PI/5; x.lineTo(Math.cos(a)*r*c.w/2, Math.sin(a)*r*c.h/2); } x.closePath(); x.fill(); }
+    else { const r = Math.min(c.raio||0, c.w/2, c.h/2); x.beginPath(); x.roundRect(-c.w/2,-c.h/2,c.w,c.h,r); x.fill(); }
+  } else if (c.tipo==="imagem"){
+    const im = ceImagem(c); if (im){
+      const z = Math.max(1, c.zoom||1), ar = c.w/c.h; let sw = im.width, sh = im.height;
+      if (sw/sh > ar) sw = sh*ar; else sh = sw/ar;
+      sw /= z; sh /= z; const sx = (im.width-sw)*(c.pan_x==null?.5:c.pan_x), sy = (im.height-sh)*(c.pan_y==null?.5:c.pan_y);
+      x.drawImage(im, sx, sy, sw, sh, -c.w/2, -c.h/2, c.w, c.h); }
+    else { x.fillStyle="#333"; x.fillRect(-c.w/2,-c.h/2,c.w,c.h); }
+  } else if (c.tipo==="texto"){
+    const linhas = ceMedirTexto(c);
+    if (c.caixa){ x.fillStyle = c.caixa; x.beginPath(); x.roundRect(-c.w/2,-c.h/2,c.w,c.h,c.raio||0); x.fill(); }
+    x.font = `${c.peso||"normal"} ${c.tam}px "${ceFamilia(c.fonte)}", sans-serif`; x.textBaseline = "middle"; x.textAlign = c.alinhar||"center";
+    const ax = (c.alinhar==="left") ? -c.w/2 + (c.pad||0) : (c.alinhar==="right") ? c.w/2 - (c.pad||0) : 0;
+    linhas.forEach((ln,i)=>{ const y = -c.h/2 + (c.pad||0) + c.tam*1.18*(i+.5);
+      if (c.sombra){ x.shadowColor="rgba(0,0,0,.65)"; x.shadowBlur=c.tam*.12; x.shadowOffsetY=c.tam*.05; }
+      if (c.contorno>0){ x.lineJoin="round"; x.lineWidth=c.contorno; x.strokeStyle=c.cor_contorno||"#000"; x.strokeText(ln,ax,y); }
+      x.fillStyle=c.cor||"#fff"; x.fillText(ln,ax,y); x.shadowColor="transparent"; });
+  }
+  x.restore();
+}
+function ceDesenhar(){
+  if (!CE) return;
+  ceX.clearRect(0,0,CE_W,CE_H); ceX.fillStyle = CE.fundo||"#111"; ceX.fillRect(0,0,CE_W,CE_H);
+  CE.camadas.forEach(c=>ceDesenharCamada(ceX,c)); ceSobreposicao();
+}
+function ceCaixa(c){ if (c.tipo==="texto") ceMedirTexto(c); return {w:c.w, h:c.h}; }
+function ceSobreposicao(){
+  ceO.clearRect(0,0,CE_W,CE_H);
+  if ($("#ce-grade-ck").checked){
+    ceO.strokeStyle="rgba(255,255,255,.35)"; ceO.lineWidth=2; ceO.setLineDash([14,10]);
+    ceO.strokeRect(0,285,CE_W,1350);                    // recorte 4:5 da grade do Instagram
+    ceO.strokeStyle="rgba(0,200,255,.55)"; ceO.strokeRect(64,250,CE_W-128,CE_H-250-340); // área segura (botões do Reels)
+    ceO.setLineDash([]); ceO.strokeStyle="rgba(255,255,255,.18)"; ceO.beginPath();
+    [CE_W/3,2*CE_W/3].forEach(x=>{ceO.moveTo(x,0);ceO.lineTo(x,CE_H);}); [CE_H/3,2*CE_H/3].forEach(y=>{ceO.moveTo(0,y);ceO.lineTo(CE_W,y);}); ceO.stroke();
+  }
+  (CE.guias||[]).forEach(g=>{ ceO.strokeStyle="#ffd400"; ceO.lineWidth=3; ceO.beginPath(); if (g.x!=null){ceO.moveTo(g.x,0);ceO.lineTo(g.x,CE_H);} else {ceO.moveTo(0,g.y);ceO.lineTo(CE_W,g.y);} ceO.stroke(); });
+  const c = ceSel(); if (c && c.vis!==false){ const b = ceCaixa(c);
+    ceO.save(); ceO.translate(c.x,c.y); ceO.rotate((c.rot||0)*Math.PI/180); ceO.strokeStyle="#ffd400"; ceO.lineWidth=4; ceO.strokeRect(-b.w/2,-b.h/2,b.w,b.h);
+    ceO.fillStyle="#ffd400"; ceO.fillRect(b.w/2-14,b.h/2-14,28,28);
+    ceO.beginPath(); ceO.moveTo(0,-b.h/2); ceO.lineTo(0,-b.h/2-60); ceO.stroke(); ceO.beginPath(); ceO.arc(0,-b.h/2-60,18,0,Math.PI*2); ceO.fill(); ceO.restore(); }
+}
+const ceSel = ()=> CE.camadas.find(c=>c.id===CE.sel);
+function ceGuardar(){ CE.hist = CE.hist.slice(0, CE.hp+1); CE.hist.push(JSON.stringify({c:CE.camadas, f:CE.fundo})); if (CE.hist.length>100) CE.hist.shift(); CE.hp = CE.hist.length-1; ceBotoes(); }
+function ceVoltar(d){ const n = CE.hp+d; if (n<0 || n>=CE.hist.length) return; CE.hp = n; const e = JSON.parse(CE.hist[n]); CE.camadas = e.c; CE.fundo = e.f; if (!ceSel()) CE.sel=null; ceTudo(); }
+function ceBotoes(){ $("#ce-desfazer").disabled = CE.hp<=0; $("#ce-refazer").disabled = CE.hp>=CE.hist.length-1; }
+function ceTudo(){ ceDesenhar(); ceListar(); ceProps(); ceBotoes(); }
+function ceListar(){
+  $("#ce-camadas").innerHTML = CE.camadas.slice().reverse().map(c=>`<div class="ce-camada ${c.id===CE.sel?"sel":""}" data-id="${c.id}"><span>${c.vis===false?"🚫 ":""}${{texto:"T",forma:"▭",imagem:"🖼"}[c.tipo]} ${esc(c.tipo==="texto"?(c.texto||"").slice(0,26):(c.nome||c.forma||c.fonte||""))}</span></div>`).join("") || '<p class="sub">Nenhuma camada ainda.</p>';
+}
+function ceProps(){
+  const c = ceSel(); const el = $("#ce-props");
+  if (!c){ el.innerHTML = `<label>Cor de fundo <input type="color" data-k="fundo" value="${CE.fundo||"#111111"}"></label><p class="sub">Clique numa camada para editar.</p>`; return; }
+  const n = (k,rot,min,max,st=1)=>`<label>${rot} <input type="range" data-k="${k}" min="${min}" max="${max}" step="${st}" value="${c[k]??0}"><span>${Math.round((c[k]??0)*100)/100}</span></label>`;
+  let h = n("x","Posição X",0,CE_W)+n("y","Posição Y",0,CE_H)+n("w","Largura",20,CE_W*1.5)+(c.tipo==="texto"?"":n("h","Altura",20,CE_H*1.5))+n("rot","Girar (°)",-180,180)+n("op","Opacidade",0,1,.05);
+  if (c.tipo==="texto") h += `<label>Texto <textarea data-k="texto" rows="2">${esc(c.texto||"")}</textarea></label>
+    <label>Fonte <select data-k="fonte">${CE.fontes.map(f=>`<option value="${esc(f.arquivo)}" ${f.arquivo===c.fonte?"selected":""}>${esc(f.nome)}</option>`).join("")}</select></label>`
+    + n("tam","Tamanho",20,320) + `<label>Cor <input type="color" data-k="cor" value="${c.cor||"#ffffff"}"></label>`
+    + `<label>Alinhar <select data-k="alinhar">${["left","center","right"].map(a=>`<option value="${a}" ${a===(c.alinhar||"center")?"selected":""}>${{left:"Esquerda",center:"Centro",right:"Direita"}[a]}</option>`).join("")}</select></label>`
+    + n("contorno","Contorno",0,30) + `<label>Cor do contorno <input type="color" data-k="cor_contorno" value="${c.cor_contorno||"#000000"}"></label>`
+    + `<label><input type="checkbox" data-k="sombra" ${c.sombra?"checked":""}> Sombra</label>`
+    + `<label><input type="checkbox" data-k="tem_caixa" ${c.caixa?"checked":""}> Caixa atrás do texto <input type="color" data-k="caixa" value="${c.caixa||"#e63843"}"></label>` + n("pad","Espaço interno",0,120) + n("raio","Cantos arredondados",0,120);
+  if (c.tipo==="imagem") h += n("zoom","Zoom (recorte)",1,4,.05) + n("pan_x","Recorte: esquerda ↔ direita",0,1,.02) + n("pan_y","Recorte: cima ↔ baixo",0,1,.02);
+  if (c.tipo==="forma") h += `<label>Cor <input type="color" data-k="cor" value="${c.cor||"#ffffff"}"></label>` + (c.forma==="elipse"||c.forma==="estrela"||c.forma==="triangulo"?"":n("raio","Cantos arredondados",0,300));
+  el.innerHTML = h;
+}
+$("#ce-props").addEventListener("input", e=>{ const t=e.target, k=t.dataset.k; if (!k) return;
+  if (k==="fundo"){ CE.fundo = t.value; ceDesenhar(); return; }
+  const c = ceSel(); if (!c) return;
+  let v = t.type==="checkbox" ? t.checked : (t.type==="range"||t.type==="number" ? +t.value : t.value);
+  if (k==="tem_caixa"){ c.caixa = v ? ($("#ce-props [data-k=caixa]").value) : ""; }
+  else if (k==="caixa"){ c.caixa = v; } else c[k] = v;
+  if (k==="fonte"){ ceCarregarFonte(v).then(ceDesenhar); }
+  if (t.nextElementSibling && t.type==="range") t.nextElementSibling.textContent = Math.round(v*100)/100;
+  ceDesenhar();
+});
+$("#ce-props").addEventListener("change", e=>{ ceGuardar(); ceListar(); });
+$("#ce-camadas").addEventListener("click", e=>{ const d=e.target.closest(".ce-camada"); if (d){ CE.sel=d.dataset.id; ceTudo(); } });
+// arrastar e redimensionar
+function cePonto(ev){ const r = ceOv.getBoundingClientRect(); return {x:(ev.clientX-r.left)*CE_W/r.width, y:(ev.clientY-r.top)*CE_H/r.height}; }
+function ceAcerto(c, p){ // ponto dentro da camada (considera giro)
+  const b = ceCaixa(c), a = -(c.rot||0)*Math.PI/180, dx = p.x-c.x, dy = p.y-c.y, lx = dx*Math.cos(a)-dy*Math.sin(a), ly = dx*Math.sin(a)+dy*Math.cos(a);
+  return {dentro: Math.abs(lx)<=b.w/2 && Math.abs(ly)<=b.h/2, canto: lx>=b.w/2-40 && lx<=b.w/2+10 && ly>=b.h/2-40 && ly<=b.h/2+10,
+          giro: Math.hypot(lx, ly+b.h/2+60) <= 40};
+}
+function ceSnap(c){
+  CE.guias = []; if (!$("#ce-snap-ck").checked) return;
+  const b = ceCaixa(c), lim = 12, xs = [CE_W/2, 64, CE_W-64], ys = [CE_H/2, 250, CE_H-340];
+  for (const g of xs){ for (const off of [0, -b.w/2, b.w/2]){ if (Math.abs(c.x+off-g)<=lim){ c.x = g-off; CE.guias.push({x:g}); break; } } }
+  for (const g of ys){ for (const off of [0, -b.h/2, b.h/2]){ if (Math.abs(c.y+off-g)<=lim){ c.y = g-off; CE.guias.push({y:g}); break; } } }
+}
+ceOv.addEventListener("pointerdown", e=>{
+  const p = cePonto(e); let alvo = null, modo = "mover";
+  const s = ceSel(); if (s && s.vis!==false){ const h = ceAcerto(s,p); if (h.giro){ alvo = s; modo = "giro"; } else if (h.canto){ alvo = s; modo = "tamanho"; } }
+  if (!alvo) for (let i=CE.camadas.length-1;i>=0;i--){ const c=CE.camadas[i]; if (c.vis!==false && ceAcerto(c,p).dentro){ alvo=c; break; } }
+  CE.sel = alvo ? alvo.id : null; ceTudo(); if (!alvo) return;
+  ceOv.setPointerCapture(e.pointerId);
+  const ini = {x:alvo.x, y:alvo.y, w:alvo.w, h:alvo.h, p}; let mexeu = false;
+  const mv = ev=>{ const q = cePonto(ev), dx = q.x-ini.p.x, dy = q.y-ini.p.y; mexeu = true;
+    if (modo==="giro"){ let g = Math.atan2(q.y-alvo.y, q.x-alvo.x)*180/Math.PI + 90; if (g>180) g-=360; if (Math.abs(g)<4) g=0; if (Math.abs(Math.abs(g)-90)<4) g=Math.sign(g)*90; alvo.rot = Math.round(g); CE.guias=[]; }
+    else if (modo==="mover"){ alvo.x = ini.x+dx; alvo.y = ini.y+dy; ceSnap(alvo); }
+    else { alvo.w = Math.max(40, ini.w + dx*2); if (alvo.tipo!=="texto") alvo.h = Math.max(40, ini.h + dy*2); CE.guias=[]; }
+    ceDesenhar(); };
+  const fim = ()=>{ ceOv.removeEventListener("pointermove",mv); ceOv.removeEventListener("pointerup",fim); CE.guias=[]; if (mexeu){ ceGuardar(); } ceTudo(); };
+  ceOv.addEventListener("pointermove",mv); ceOv.addEventListener("pointerup",fim);
+});
+function ceAdd(c){ CE.camadas.push({id:ceId(), op:1, rot:0, vis:true, ...c}); CE.sel = CE.camadas[CE.camadas.length-1].id; ceGuardar(); ceTudo(); }
+function ceFundoImagem(c){ CE.camadas = CE.camadas.filter(x=>!x.fundo_foto); CE.camadas.unshift({id:ceId(), tipo:"imagem", fundo_foto:true, x:CE_W/2, y:CE_H/2, w:CE_W, h:CE_H, op:1, rot:0, vis:true, ...c}); ceGuardar(); ceTudo(); }
+$("#ce-bg-take").onclick = ()=>$("#ce-take").value && ceFundoImagem({fonte:"take", ref:$("#ce-take").value, seg:+$("#ce-seg").value||0, nome:"Quadro do take"});
+$("#ce-bg-final").onclick = ()=>ceFundoImagem({fonte:"final", seg:+$("#ce-seg").value||0, nome:"Quadro do vídeo final"});
+$("#ce-bg-auto").onclick = ()=>ceFundoImagem({fonte:"auto", ref:+$("#ce-auto-n").value||1, nome:"Capa automática"});
+$("#ce-bg-cor").onclick = ()=>{ CE.camadas = CE.camadas.filter(x=>!x.fundo_foto); CE.fundo = "#1d3fa8"; ceGuardar(); ceTudo(); };
+function ceLerArquivo(arq){ return new Promise((ok,err)=>{ const r = new FileReader(); r.onload = ()=>{ const im = new Image(); im.onload = ()=>{ // reduz imagens enviadas para não pesar no modelo
+  const k = Math.min(1, 1600/Math.max(im.width,im.height)), cv = document.createElement("canvas"); cv.width = Math.round(im.width*k); cv.height = Math.round(im.height*k);
+  cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height); ok({url:cv.toDataURL("image/jpeg",.9), w:cv.width, h:cv.height}); }; im.onerror = ()=>err(new Error("Imagem inválida")); im.src = r.result; }; r.onerror = ()=>err(new Error("Não consegui ler")); r.readAsDataURL(arq); }); }
+$("#ce-bg-img").onclick = ()=>$("#ce-arq").click();
+$("#ce-arq").onchange = async e=>{ const f = e.target.files[0]; e.target.value=""; if (!f) return; try{ const i = await ceLerArquivo(f);
+  const k = Math.max(CE_W/i.w, CE_H/i.h); ceFundoImagem({fonte:"upload", dataUrl:i.url, w:i.w*k, h:i.h*k, nome:f.name}); }catch(er){ toast(er.message); } };
+$("#ce-add-img").onclick = ()=>$("#ce-arq2").click();
+$("#ce-arq2").onchange = async e=>{ const f = e.target.files[0]; e.target.value=""; if (!f) return; try{ const i = await ceLerArquivo(f); const k = Math.min(600/i.w, 600/i.h);
+  ceAdd({tipo:"imagem", fonte:"upload", dataUrl:i.url, x:CE_W/2, y:CE_H/2, w:i.w*k, h:i.h*k, nome:f.name}); }catch(er){ toast(er.message); } };
+$("#ce-add-texto").onclick = ()=>ceAdd({tipo:"texto", texto:"Seu título aqui", x:CE_W/2, y:1250, w:900, tam:110, fonte:CE.fontes[0]?.arquivo, cor:"#ffffff", alinhar:"center", contorno:0, sombra:true, caixa:"", pad:30, raio:24, h:200});
+$("#ce-add-ret").onclick = ()=>ceAdd({tipo:"forma", forma:"ret", x:CE_W/2, y:1000, w:800, h:300, cor:"#e63843", raio:30});
+$("#ce-add-elipse").onclick = ()=>ceAdd({tipo:"forma", forma:"elipse", x:CE_W/2, y:900, w:400, h:400, cor:"#ffd400"});
+$("#ce-add-tri").onclick = ()=>ceAdd({tipo:"forma", forma:"triangulo", x:CE_W/2, y:900, w:400, h:360, cor:"#33c27f"});
+$("#ce-add-estrela").onclick = ()=>ceAdd({tipo:"forma", forma:"estrela", x:CE_W/2, y:900, w:360, h:360, cor:"#ffd400"});
+$("#ce-add-linha").onclick = ()=>ceAdd({tipo:"forma", forma:"ret", nome:"Linha", x:CE_W/2, y:1000, w:700, h:10, cor:"#ffffff", raio:5});
+$("#ce-add-logo").onclick = ()=>{ if (!CE.logo) return toast("Você ainda não enviou o logo. Faça isso em Ajustes."); ceAdd({tipo:"imagem", fonte:"logo", x:CE_W/2, y:330, w:320, h:320, nome:"Logo"}); };
+const ceMover = d => { const i = CE.camadas.findIndex(c=>c.id===CE.sel); const j = i+d; if (i<0 || j<0 || j>=CE.camadas.length) return; [CE.camadas[i],CE.camadas[j]]=[CE.camadas[j],CE.camadas[i]]; ceGuardar(); ceTudo(); };
+$("#ce-sobe").onclick = ()=>ceMover(1); $("#ce-desce").onclick = ()=>ceMover(-1);
+$("#ce-dup").onclick = ()=>{ const c = ceSel(); if (c) ceAdd({...JSON.parse(JSON.stringify(c)), id:undefined, x:c.x+30, y:c.y+30}); };
+$("#ce-apaga").onclick = ()=>{ const c = ceSel(); if (!c) return; CE.camadas = CE.camadas.filter(x=>x!==c); CE.sel=null; ceGuardar(); ceTudo(); };
+$("#ce-vis").onclick = ()=>{ const c = ceSel(); if (!c) return; c.vis = c.vis===false; ceGuardar(); ceTudo(); };
+$("#ce-desfazer").onclick = ()=>ceVoltar(-1); $("#ce-refazer").onclick = ()=>ceVoltar(1);
+$("#ce-grade-ck").onchange = ceSobreposicao;
+function ceLimparCamadas(){ return CE.camadas.map(c=>{ const o = {...c}; delete o.h_calc; return o; }); }
+$("#ce-salvar-modelo").onclick = async ()=>{ const nome = $("#ce-nome-modelo").value.trim(); if (!nome) return toast("Dê um nome ao modelo.");
+  try{ await api("/api/capa_modelos", {nome, modelo:{versao:1, camadas:ceLimparCamadas()}}); toast("Modelo salvo. Imagens do projeto não entram no modelo."); const r = await api("/api/capa_editor?id="+CE.id); CE.modelos = r.modelos; ceModelos(); }catch(e){ toast(e.message); } };
+function ceModelos(){ $("#ce-modelos").innerHTML = '<option value="">modelos salvos…</option>'+CE.modelos.map((m,i)=>`<option value="${i}">${esc(m.nome)}</option>`).join(""); }
+$("#ce-usar-modelo").onclick = ()=>{ const m = CE.modelos[+$("#ce-modelos").value]; if (!m) return;
+  const fundo = CE.camadas.filter(c=>c.tipo==="imagem" && ["take","final","auto","upload"].includes(c.fonte));
+  CE.camadas = [...fundo.filter(c=>c.fundo_foto), ...m.modelo.camadas.map(c=>({...c, id:ceId()}))]; CE.sel=null; ceGuardar(); ceTudo(); ceCarregarFontes(); };
+function ceCarregarFontes(){ return Promise.all(CE.camadas.filter(c=>c.tipo==="texto").map(c=>ceCarregarFonte(c.fonte))).then(ceDesenhar); }
+function ceExportar(tipo, q){ CE.sel = null; ceDesenhar(); ceO.clearRect(0,0,CE_W,CE_H); return ceCv.toDataURL(tipo, q); }
+function ceBaixar(tipo, ext){ const a = document.createElement("a"); a.href = ceExportar(tipo, .94); a.download = "capa."+ext; a.click(); ceTudo(); }
+$("#ce-png").onclick = ()=>ceBaixar("image/png","png"); $("#ce-jpg").onclick = ()=>ceBaixar("image/jpeg","jpg");
+$("#ce-usar").onclick = async ()=>{ const img = ceExportar("image/jpeg", .94);
+  try{ await api("/api/capa_arte", {id:CE.id, imagem:img, modelo:{versao:1, camadas:ceLimparCamadas()}}); $("#modal-ce").style.display="none"; toast("Capa atualizada."); if (typeof atualizar==="function") atualizar(); }
+  catch(e){ toast(e.message); } ceTudo(); };
+$("#ce-fechar").onclick = ()=>{ $("#modal-ce").style.display="none"; };
+async function abrirEditorCapa(id){
+  try{ const r = await api("/api/capa_editor?id="+id);
+    CE = {id, fontes:r.fontes, modelos:r.modelos, logo:r.logo, camadas:[], fundo:"#111111", sel:null, hist:[], hp:-1, guias:[]};
+    $("#ce-take").innerHTML = r.takes.map(t=>`<option>${esc(t)}</option>`).join(""); $("#ce-auto-n").innerHTML = Array.from({length:r.n_capas||1},(_,i)=>`<option value="${i+1}">Opção ${i+1}</option>`).join("");
+    ceModelos();
+    if (r.modelo && r.modelo.camadas){ CE.camadas = r.modelo.camadas.map(c=>({...c})); }
+    else { // começa pela capa automática e um título editável
+      if (r.n_capas) CE.camadas.push({id:ceId(), tipo:"imagem", fundo_foto:true, fonte:"auto", ref:1, nome:"Capa automática", x:CE_W/2, y:CE_H/2, w:CE_W, h:CE_H, op:1, rot:0, vis:true});
+      else if (r.takes[0]) CE.camadas.push({id:ceId(), tipo:"imagem", fundo_foto:true, fonte:"take", ref:r.takes[0], seg:1, nome:"Quadro do take", x:CE_W/2, y:CE_H/2, w:CE_W, h:CE_H, op:1, rot:0, vis:true});
+      CE.camadas.push({id:ceId(), tipo:"texto", texto:r.titulo||"Título", x:CE_W/2, y:1300, w:900, tam:110, fonte:(r.fontes[0]||{}).arquivo, cor:"#ffffff", alinhar:"center", contorno:0, sombra:true, caixa:"", pad:30, raio:24, h:200, op:1, rot:0, vis:true});
+    }
+    CE.sel = null; $("#modal-ce").style.display="flex"; ceGuardar(); ceTudo(); await ceCarregarFontes();
+  }catch(e){ toast(e.message); }
+}
+addEventListener("keydown", e=>{
+  if ($("#modal-ce").style.display!=="flex" || !CE || ["INPUT","SELECT","TEXTAREA"].includes(e.target.tagName)) return;
+  const k = e.key.toLowerCase(), cmd = e.ctrlKey||e.metaKey, c = ceSel();
+  if (cmd && k==="z"){ e.preventDefault(); ceVoltar(e.shiftKey?1:-1); }
+  else if (cmd && k==="d"){ e.preventDefault(); $("#ce-dup").click(); }
+  else if ((k==="delete"||k==="backspace") && c){ e.preventDefault(); $("#ce-apaga").click(); }
+  else if (c && k.startsWith("arrow")){ e.preventDefault(); const p = e.shiftKey?10:1; if (k==="arrowleft") c.x-=p; if (k==="arrowright") c.x+=p; if (k==="arrowup") c.y-=p; if (k==="arrowdown") c.y+=p; ceDesenhar(); clearTimeout(CE._t); CE._t = setTimeout(()=>{ceGuardar();}, 400); }
+  else if (k==="escape"){ $("#ce-fechar").click(); }
+});
 
 iniciar();
 </script>

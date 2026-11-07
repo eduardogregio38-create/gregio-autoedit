@@ -7,6 +7,7 @@ Estrutura do vídeo (baseada nos vídeos de referência):
   - fecha com a fala de fechamento (convite ou despedida) e a tela de encerramento
 """
 
+import hashlib
 import random
 from difflib import SequenceMatcher
 
@@ -19,6 +20,19 @@ FECHAMENTO = ["vem", "venha", "vem pra", "inscreva", "inscrição", "inscriçõe
               "matricule", "acesse", "link", "siga", "segue", "te espero", "esperamos",
               "até mais", "até a próxima", "tchau", "obrigado", "obrigada", "não perca",
               "garanta", "vagas", "agende", "participe", "venham", "aguardo", "contato"]
+
+
+# Decisões reproduzíveis: o mesmo projeto, com as mesmas configurações, sempre gera a mesma edição.
+# A semente vem do conteúdo do projeto (nomes, tamanhos, configuração) e de um número de variação,
+# que só muda quando a pessoa pede outra versão (reprovar/refazer).
+_rng = random.Random(0)
+
+
+def fixar_semente(*partes):
+    chave = "|".join(str(x) for x in partes)
+    _rng.seed(hashlib.sha1(chave.encode("utf-8")).hexdigest())
+    return _rng
+
 
 
 def _limpa(p):
@@ -171,6 +185,11 @@ def _remover_repeticoes(falas, cfg):
                     + 0.3 * nitidez + 0.02 * it["ordem"])
         g["itens"].sort(key=nota, reverse=True)
         escolhidos.append(g["itens"][0])
+        venc = g["itens"][0]
+        for outro in g["itens"][1:]:
+            outro["motivo_descarte"] = ("Mesma fala gravada mais de uma vez; ficou '%s' (nota %.2f contra %.2f: "
+                                        "palavras mais seguras, menos hesitação e pausa, imagem mais nítida)"
+                                        % (venc["path"].name, nota(venc), nota(outro)))
         descartados += g["itens"][1:]
     return escolhidos, descartados
 
@@ -191,7 +210,7 @@ def _ordenar_falas(blocos, cfg=None):
     else:
         fechamento = None
     if (cfg or {}).get("selecao", {}).get("ordem_meio", "sortear") != "gravacao":
-        random.shuffle(resto)
+        _rng.shuffle(resto)
     return ([abertura] if abertura else []) + resto + ([fechamento] if fechamento else [])
 
 
@@ -209,29 +228,70 @@ def _distancia(a, b):
     return sum(abs(x - y) for x, y in zip(a, b)) / 2
 
 
+EVITAR = []          # assinaturas de cenas que a pessoa já apagou no editor (aprendizado por clipe)
+LIMIAR_EVITAR = 0.18
+
+
+def definir_evitar(lista):
+    global EVITAR
+    EVITAR = [a for a in (lista or []) if a][-40:]
+
+
+def _penalidade_evitar(sig):
+    """Desconta a nota de uma imagem parecida (em cor e luz) com cenas que a pessoa já apagou."""
+    if not EVITAR or sig is None:
+        return 0.0
+    d = min(_distancia(sig, e) for e in EVITAR)
+    return 0.6 * max(0.0, 1 - d / LIMIAR_EVITAR)
+
+
 def _escolher_variados(janelas, limite):
     """Escolhe imagens de lugares diferentes: cada nova escolha prefere a que mais se
     parece pouco com as já escolhidas (cores), sem esquecer a nota de qualidade."""
     if len(janelas) <= 2:
         return _embaralhar_sem_repetir(list(janelas))[:limite]
     restantes = list(janelas)
-    random.shuffle(restantes)
+    _rng.shuffle(restantes)
     sig = {id(j): _assinatura(j) for j in restantes}
     escolhidas = [restantes.pop(0)]
     while restantes and len(escolhidas) < limite:
         def valor(j):
             d = min(_distancia(sig[id(j)], sig[id(e)]) for e in escolhidas)
             outro_take = 0.15 if all(j["item"] is not e["item"] for e in escolhidas[-1:]) else 0.0
-            return d + 0.35 * j["nota"] + outro_take
+            return d + 0.35 * j["nota"] + outro_take - _penalidade_evitar(sig[id(j)])
         melhor = max(restantes, key=valor)
+        melhor["dist"] = round(min(_distancia(sig[id(melhor)], sig[id(e)]) for e in escolhidas), 2)
         restantes.remove(melhor)
         escolhidas.append(melhor)
     return escolhidas
 
 
+ALVO_DISTANCIA = 0.35   # parecido o bastante para o corte fluir, diferente o bastante para não repetir o plano
+
+
+def ordenar_continuidade(js):
+    """Ordem de exibição de uma sequência de imagens: começa pela de melhor nota (primeira impressão) e,
+    a cada passo, escolhe a próxima cuja diferença de cor/luz para a anterior fica perto de um alvo.
+    Evita salto brusco (escuro para estourado) e também dois planos quase iguais em seguida."""
+    if len(js) <= 2:
+        return js
+    resto = list(js)
+    atual = max(resto, key=lambda j: j["nota"])
+    resto.remove(atual)
+    ordem = [atual]
+    while resto:
+        prox = min(resto, key=lambda j: (abs(_distancia(_assinatura(atual), _assinatura(j)) - ALVO_DISTANCIA)
+                                         + (0.3 if j["item"] is atual["item"] else 0.0)))
+        prox["transicao_dist"] = round(_distancia(_assinatura(atual), _assinatura(prox)), 2)
+        resto.remove(prox)
+        ordem.append(prox)
+        atual = prox
+    return ordem
+
+
 def _embaralhar_sem_repetir(janelas):
     """Ordem aleatória, evitando o mesmo take duas vezes seguidas."""
-    random.shuffle(janelas)
+    _rng.shuffle(janelas)
     for i in range(1, len(janelas)):
         if janelas[i]["item"] is janelas[i - 1]["item"]:
             for j in range(i + 1, len(janelas)):
@@ -258,6 +318,7 @@ def _narracao(bloco, pool, cfg, rosto_fim=0.0):
         cobs.append({"item": j["item"], "ini": j["ini"], "fim": j["ini"] + d, "t": t})
         t += d
     bloco["coberturas"] = cobs
+    bloco["motivo"] = bloco.get("motivo", "") + "; voz continua sobre %d imagem(ns) do local para dar ritmo depois de %.0f s de rosto" % (len(cobs), rosto_ini)
 
 
 def e_fala(item, cfg):
@@ -317,7 +378,12 @@ def montar_roteiro(itens, cfg):
     for it in falas:
         trechos = _trechos_de_fala(it, cfg)
         if trechos:
-            blocos_fala.append({"tipo": "fala", "item": it, "trechos": trechos, "coberturas": []})
+            hes = sum(1 for p in it["palavras"] if _limpa(p) in HESITACOES)
+            motivo = ("Fala para a câmera: %.0f s de fala, clareza %.2f, certeza do reconhecimento %.2f" %
+                      (it["tempo_fala"], it.get("clareza", 0.0), it["confianca"]))
+            if hes:
+                motivo += "; %d hesitação(ões) removida(s)" % hes
+            blocos_fala.append({"tipo": "fala", "item": it, "trechos": trechos, "coberturas": [], "motivo": motivo})
     blocos_fala = _ordenar_falas(blocos_fala, cfg)
 
     # todas as janelas boas das imagens do local, em ordem aleatória
@@ -328,18 +394,23 @@ def montar_roteiro(itens, cfg):
     pool = _escolher_variados(pool, sel["max_takes_local"])
 
     def bloco_local(j):
-        return {"tipo": "local", "item": j["item"], "coberturas": [],
+        motivo = ("Imagem do local com nota visual %.2f (nitidez, exposição e estabilidade)" % j["nota"])
+        if "dist" in j:
+            motivo += "; cor diferente das já escolhidas (distância %.2f), para não repetir o plano" % j["dist"]
+        if "transicao_dist" in j:
+            motivo += "; posta depois da anterior por ter variação de cor %.2f, perto do ideal para o corte fluir" % j["transicao_dist"]
+        return {"tipo": "local", "item": j["item"], "coberturas": [], "motivo": motivo,
                 "trechos": [{"ini": j["ini"], "fim": j["fim"], "palavras": []}]}
 
     if not blocos_fala:  # só imagens do local: vira um clipe de ambientação
-        return [bloco_local(j) for j in pool], descartados
+        return [bloco_local(j) for j in ordenar_continuidade(pool)], descartados
 
     usar_cobertura = cob.get("ativar", True)
     n_montagem = cob.get("locais_na_montagem", 5)
 
     # um estilo para cada intervalo entre falas, alternando (começo sorteado)
     intervalos = len(blocos_fala) - 1
-    primeiro = random.choice(["montagem", "narracao"])
+    primeiro = _rng.choice(["montagem", "narracao"])
     outro = "narracao" if primeiro == "montagem" else "montagem"
     estilos = [primeiro if k % 2 == 0 else outro for k in range(intervalos)]
     if not usar_cobertura:
@@ -370,7 +441,7 @@ def montar_roteiro(itens, cfg):
     roteiro = []
     for k, bf in enumerate(blocos_fala):
         roteiro.append(bf)
-        roteiro += [bloco_local(j) for j in montagens.get(k, [])]
+        roteiro += [bloco_local(j) for j in ordenar_continuidade(montagens.get(k, []))]
 
     # respeita a duração máxima tirando imagens das montagens (falas nunca são cortadas)
     def dur(b):
@@ -419,6 +490,7 @@ def _gancho(blocos_fala, roteiro, cfg):
         return None
     b, seg = melhor
     return {"tipo": "fala", "item": b["item"], "coberturas": [], "gancho": True,
+            "motivo": "Gancho: frase de %.1f s escolhida por ter pergunta, número ou promessa (nota %.1f) para prender nos primeiros segundos" % (seg[-1]["e"] - seg[0]["s"], nota_melhor),
             "trechos": [{"ini": max(b["item"].get("ini_util", 0.0), seg[0]["s"] - 0.12),
                          "fim": min(b["item"].get("fim_util", b["item"]["duracao"]), seg[-1]["e"] + 0.2),
                          "palavras": [dict(p) for p in seg]}]}
@@ -462,6 +534,7 @@ def completar_duracao(roteiro, itens, cfg):
         j = extras.pop(0)
         alvo = pontos[n % len(pontos)]
         roteiro.insert(alvo + 1, {"tipo": "local", "item": j["item"], "coberturas": [],
+                                  "motivo": "Imagem extra (nota visual %.2f) para o vídeo não ficar curto demais para Reels" % j["nota"],
                                   "trechos": [{"ini": j["ini"], "fim": j["fim"], "palavras": []}]})
         pontos = [p + 1 if p >= alvo + 1 else p for p in pontos]
         pontos[n % len(pontos)] = alvo + 1

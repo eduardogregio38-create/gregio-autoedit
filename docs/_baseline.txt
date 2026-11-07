@@ -1,0 +1,15 @@
+== teste_filtros
+OK: filtro de estabilização funciona
+tempo: 4s
+== teste_contas
+OK    token cifrado volta igual ao ler
+tudo certo
+tempo: 0s
+== teste_legenda
+depois de voltar ao original 4.0
+OK: corte de trecho e volta ao original funcionam
+tempo: 15s
+== teste_cenarios
+
+6 cenário(s), 0 falha(s)
+tempo: 294s

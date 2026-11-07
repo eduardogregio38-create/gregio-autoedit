@@ -158,9 +158,11 @@ def para_estado(itens, roteiro, transicoes, descartados, musica):
                        for c in b.get("coberturas", [])],
         "desfoque_inicio": b.get("desfoque_inicio", False),
         "desfoque_fim": b.get("desfoque_fim", False),
+        "motivo": b.get("motivo", ""),
     } for b in roteiro]
     return {"versao": 2, "itens": [{"nome": ref(it), **{k: it.get(k) for k in CAMPOS_ITEM}} for it in itens],
             "roteiro": blocos, "transicoes": transicoes, "descartados": [ref(i) for i in descartados],
+            "descartados_motivos": {ref(i): i.get("motivo_descarte", "") for i in descartados},
             "musica": str(musica) if musica else None}
 
 
@@ -289,10 +291,9 @@ def _realces_e_efeitos(roteiro, transicoes, inicios, cfg):
     if pasta and cfg["audio"].get("efeitos_transicao", False) and Path(pasta).is_dir():
         arqs = sorted(p for p in Path(pasta).iterdir() if p.suffix.lower() in AUDIO_EXT)
         if arqs:
-            import random
             for k, t in enumerate(transicoes):
                 if t == "desfoque":
-                    efeitos.append((random.choice(arqs), max(0.0, inicios[k + 1] - 0.15)))
+                    efeitos.append((selecao._rng.choice(arqs), max(0.0, inicios[k + 1] - 0.15)))
     return realces, efeitos
 
 
@@ -423,6 +424,9 @@ def editar(nome, videos, trabalho: Path, cfg, musica=None, encerramento=None, av
     render.CANCELAR.clear()
     prog = Progresso(avisar)
     prog("analise", "Preparando", 0, len(videos))
+    selecao.definir_evitar(cfg.get("_evitar_assinaturas"))
+    selecao.fixar_semente(nome, [(Path(v).name, Path(v).stat().st_size) for v in videos],
+                          json.dumps(cfg.get("selecao", {}), sort_keys=True), cfg.get("_variacao", 0))
     itens, roteiro, transicoes, descartados = planejar(videos, musica, trabalho, cfg, encerramento, prog, cortes)
     estado = para_estado(itens, roteiro, transicoes, descartados, musica)
     (trabalho / "estado.json").write_text(json.dumps(estado, ensure_ascii=False), encoding="utf-8")

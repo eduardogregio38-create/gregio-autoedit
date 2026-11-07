@@ -77,3 +77,8 @@ volta=video_atual()
 print("depois de voltar ao original",round(volta,2))
 assert abs(volta-antes)<0.25, "Voltar ao original não restaurou o vídeo"
 print("OK: corte de trecho e volta ao original funcionam")
+
+# quality gate integrado: o projeto guarda o resultado da revisão do arquivo final
+q = json.loads((sv.dir_projeto(pid) / "projeto.json").read_text()).get("qualidade")
+assert q is not None and "bloqueios" in q and "avisos" in q, "O projeto não guardou o resultado do quality gate"
+print("OK: quality gate rodou depois da edição:", "passou" if q["ok"] else [b["codigo"] for b in q["bloqueios"]])
