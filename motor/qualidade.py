@@ -118,8 +118,10 @@ def verificar(arq, esperado=None, estado=None, estilo_legenda=None):
     if au and vs:
         da = float(au[0].get("duration") or 0)
         dv = float(v.get("duration") or dur)
-        if da and dv and abs(da - dv) > 0.35:
+        if da and dv and abs(da - dv) > 1.0:
             B("sincronismo", f"Áudio ({da:.1f}s) e imagem ({dv:.1f}s) têm durações diferentes: o som pode sair de sincronia")
+        elif da and dv and abs(da - dv) > 0.6:
+            A("sincronismo_leve", f"Áudio ({da:.1f}s) e imagem ({dv:.1f}s) terminam em momentos um pouco diferentes", min(da, dv))
         if au[0].get("channels", 2) < 1:
             B("canais", "Áudio sem canais")
     if v.get("color_transfer") in ("smpte2084", "arib-std-b67"):
